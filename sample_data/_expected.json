@@ -1,0 +1,490 @@
+{
+  "daftar_karantina": [
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-02",
+      "nomor_baris_asal": 11,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-02",
+      "nomor_baris_asal": 21,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-02",
+      "nomor_baris_asal": 31,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-01",
+      "nomor_baris_asal": 51,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-01",
+      "nomor_baris_asal": 52,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-01",
+      "nomor_baris_asal": 53,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-01",
+      "nomor_baris_asal": 54,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-04",
+      "nomor_baris_asal": 61,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-04",
+      "nomor_baris_asal": 62,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-04",
+      "nomor_baris_asal": 63,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-01; VAL-04",
+      "nomor_baris_asal": 71,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-05",
+      "nomor_baris_asal": 101,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-05",
+      "nomor_baris_asal": 102,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-05",
+      "nomor_baris_asal": 103,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-05",
+      "nomor_baris_asal": 104,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-05",
+      "nomor_baris_asal": 105,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-05",
+      "nomor_baris_asal": 106,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-05",
+      "nomor_baris_asal": 107,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-05",
+      "nomor_baris_asal": 108,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-05",
+      "nomor_baris_asal": 109,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-05",
+      "nomor_baris_asal": 110,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-05",
+      "nomor_baris_asal": 111,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-05",
+      "nomor_baris_asal": 112,
+      "sumber_file": "pelanggan_area.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-02",
+      "nomor_baris_asal": 19,
+      "sumber_file": "pelanggan_tambahan.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-02",
+      "nomor_baris_asal": 20,
+      "sumber_file": "pelanggan_tambahan.xlsx"
+    },
+    {
+      "entitas": "pelanggan",
+      "kode_aturan": "VAL-02",
+      "nomor_baris_asal": 21,
+      "sumber_file": "pelanggan_tambahan.xlsx"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-01",
+      "nomor_baris_asal": 102,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-01",
+      "nomor_baris_asal": 103,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-01",
+      "nomor_baris_asal": 104,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-01",
+      "nomor_baris_asal": 112,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-01",
+      "nomor_baris_asal": 113,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-01",
+      "nomor_baris_asal": 122,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-01",
+      "nomor_baris_asal": 123,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-01",
+      "nomor_baris_asal": 124,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-02",
+      "nomor_baris_asal": 132,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-02",
+      "nomor_baris_asal": 133,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-02",
+      "nomor_baris_asal": 134,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-03",
+      "nomor_baris_asal": 142,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-03",
+      "nomor_baris_asal": 143,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-03",
+      "nomor_baris_asal": 144,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-03",
+      "nomor_baris_asal": 145,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-03",
+      "nomor_baris_asal": 146,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-03",
+      "nomor_baris_asal": 147,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-04",
+      "nomor_baris_asal": 152,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-04",
+      "nomor_baris_asal": 153,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-04",
+      "nomor_baris_asal": 162,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-04",
+      "nomor_baris_asal": 163,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-01; VAL-03",
+      "nomor_baris_asal": 172,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-01; VAL-03",
+      "nomor_baris_asal": 173,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-02",
+      "nomor_baris_asal": 599,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-02",
+      "nomor_baris_asal": 600,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "gangguan",
+      "kode_aturan": "VAL-02",
+      "nomor_baris_asal": 601,
+      "sumber_file": "log_gangguan_noc.csv"
+    },
+    {
+      "entitas": "billing",
+      "kode_aturan": "VAL-01",
+      "nomor_baris_asal": 161,
+      "sumber_file": "rekap_billing.xlsx"
+    },
+    {
+      "entitas": "billing",
+      "kode_aturan": "VAL-01",
+      "nomor_baris_asal": 162,
+      "sumber_file": "rekap_billing.xlsx"
+    },
+    {
+      "entitas": "billing",
+      "kode_aturan": "VAL-01",
+      "nomor_baris_asal": 163,
+      "sumber_file": "rekap_billing.xlsx"
+    },
+    {
+      "entitas": "billing",
+      "kode_aturan": "VAL-04",
+      "nomor_baris_asal": 171,
+      "sumber_file": "rekap_billing.xlsx"
+    },
+    {
+      "entitas": "billing",
+      "kode_aturan": "VAL-04",
+      "nomor_baris_asal": 172,
+      "sumber_file": "rekap_billing.xlsx"
+    },
+    {
+      "entitas": "billing",
+      "kode_aturan": "VAL-04",
+      "nomor_baris_asal": 173,
+      "sumber_file": "rekap_billing.xlsx"
+    },
+    {
+      "entitas": "billing",
+      "kode_aturan": "VAL-04",
+      "nomor_baris_asal": 174,
+      "sumber_file": "rekap_billing.xlsx"
+    },
+    {
+      "entitas": "billing",
+      "kode_aturan": "VAL-02",
+      "nomor_baris_asal": 436,
+      "sumber_file": "rekap_billing.xlsx"
+    },
+    {
+      "entitas": "billing",
+      "kode_aturan": "VAL-02",
+      "nomor_baris_asal": 437,
+      "sumber_file": "rekap_billing.xlsx"
+    },
+    {
+      "entitas": "billing",
+      "kode_aturan": "VAL-02",
+      "nomor_baris_asal": 584,
+      "sumber_file": "rekap_billing.xlsx"
+    },
+    {
+      "entitas": "billing",
+      "kode_aturan": "VAL-02",
+      "nomor_baris_asal": 585,
+      "sumber_file": "rekap_billing.xlsx"
+    }
+  ],
+  "kpi": {
+    "N_closed": 481,
+    "N_open": 93,
+    "N_total": 574,
+    "distribusi_penyebab": {
+      "FO Cut": 24.91,
+      "Konfigurasi Router/IP": 23.87,
+      "Lainnya": 25.44,
+      "Perangkat ONT": 25.78
+    },
+    "mttr_jam": 5.2779,
+    "per_layanan": {
+      "Broadband": {
+        "N_closed": 390,
+        "N_open": 73,
+        "N_total": 463,
+        "mttr_jam": 5.2808,
+        "sla_persen": 36.41
+      },
+      "Dedicated Corporate": {
+        "N_closed": 73,
+        "N_open": 18,
+        "N_total": 91,
+        "mttr_jam": 5.11,
+        "sla_persen": 39.73
+      },
+      "Tidak Diketahui": {
+        "N_closed": 18,
+        "N_open": 2,
+        "N_total": 20,
+        "mttr_jam": 5.8954,
+        "sla_persen": 27.78
+      }
+    },
+    "per_wilayah": {
+      "Demak": {
+        "N_closed": 108,
+        "N_open": 21,
+        "N_total": 129,
+        "mttr_jam": 5.3535,
+        "sla_persen": 37.04
+      },
+      "Kudus": {
+        "N_closed": 109,
+        "N_open": 19,
+        "N_total": 128,
+        "mttr_jam": 5.5497,
+        "sla_persen": 26.61
+      },
+      "Salatiga": {
+        "N_closed": 133,
+        "N_open": 22,
+        "N_total": 155,
+        "mttr_jam": 5.1214,
+        "sla_persen": 42.86
+      },
+      "Semarang": {
+        "N_closed": 113,
+        "N_open": 29,
+        "N_total": 142,
+        "mttr_jam": 5.0292,
+        "sla_persen": 39.82
+      },
+      "Tidak Diketahui": {
+        "N_closed": 18,
+        "N_open": 2,
+        "N_total": 20,
+        "mttr_jam": 5.8954,
+        "sla_persen": 27.78
+      }
+    },
+    "sla_persen": 36.59
+  },
+  "periode_target": "2026-10",
+  "potensi_selisih_tagihan": {
+    "estimasi_rupiah": 12800000,
+    "jumlah_pelanggan": 12,
+    "tanpa_estimasi": 0
+  },
+  "ringkasan": {
+    "karantina": 63,
+    "per_aturan": {
+      "VAL-01": 18,
+      "VAL-02": 16,
+      "VAL-03": 8,
+      "VAL-04": 12,
+      "VAL-05": 12
+    },
+    "per_entitas": {
+      "billing": {
+        "karantina": 11,
+        "masuk": 584,
+        "valid": 573
+      },
+      "gangguan": {
+        "karantina": 26,
+        "masuk": 600,
+        "valid": 574
+      },
+      "pelanggan": {
+        "karantina": 26,
+        "masuk": 320,
+        "valid": 294
+      }
+    },
+    "total_baris": 1504,
+    "valid": 1441
+  }
+}
