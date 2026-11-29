@@ -15,7 +15,7 @@ Format entri:
 
 - [x] M1 Fondasi & Data Sampel
 - [x] M2 Ingester & Cleaner
-- [ ] M3 Validator
+- [x] M3 Validator
 - [ ] M4 Analyzer & Exporter
 - [ ] M5 Backend API & Database
 - [ ] M6 Integrasi Web UI
@@ -118,3 +118,57 @@ Format entri:
 - Hasil tes: `pytest -q` → `16 passed in 2.38s`.
 - Keputusan penting: Memastikan seluruh baris "kotor tapi benar" rapi tanpa memicu `_gagal_parse_*`, dan hanya baris error yang ditanam yang terdeteksi gagal-parse.
 - Berikutnya: Menunggu jawaban Cek Paham M2 sebelum lanjut ke M3.
+
+## 2026-11-30 — M3: Kerangka validator.py
+- Dikerjakan: Membuat `backend/core/validator.py` dengan `validasi_entitas(df, entitas, df_billing=None, periode_target=None)` yang mengembalikan DataFrame `valid` dan `karantina` beserta kolom `kode_aturan`, `alasan_error`, `saran_perbaikan`; belum ada aturan yang dijalankan. Menambah `tests/test_validator.py` untuk output kosong, ketidakubahan input, dan penolakan entitas asing.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `19 passed in 2.82s`.
+- Keputusan penting: Parameter `df_billing` dan `periode_target` disiapkan sejak kerangka agar aturan VAL-05 tidak mengubah kontrak fungsi nanti.
+- Berikutnya: M3 Langkah 2a — VAL-01 (kolom wajib kosong dan `Closed` tanpa `waktu_selesai`) beserta tesnya.
+
+## 2026-11-30 — M3: VAL-01 kelengkapan wajib
+- Dikerjakan: Menambahkan `_kolom_kosong`, `_tambah_pelanggaran`, `_gabungkan_pesan`, dan `_validasi_val01` di `backend/core/validator.py`; `validasi_entitas` kini menjalankan VAL-01 sebelum memisahkan `valid`/`karantina`. Menambah empat tes VAL-01 di `tests/test_validator.py`.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `23 passed in 2.58s`.
+- Keputusan penting: Penanda `_gagal_parse_<kolom>` dikecualikan dari VAL-01 agar sel terisi yang gagal dibaca hanya kena VAL-04; beberapa kolom wajib kosong dirangkum dalam satu pesan VAL-01. Fixture test kerangka Langkah 1 dilengkapi kolom wajib agar tetap menguji kondisi tanpa pelanggaran, tanpa melonggarkan assertion.
+- Berikutnya: M3 Langkah 2b — VAL-02 duplikat (Master lintas file, Billing per pasangan id+periode, Log per id_tiket; semua baris kembar dikarantina).
+
+## 2026-11-30 — M3: VAL-02 duplikasi kunci
+- Dikerjakan: Menambahkan `_kunci_val02`, `_kunci_dapat_dicek`, dan `_validasi_val02` di `backend/core/validator.py`; kunci Master = `id_pelanggan`, Billing = (`id_pelanggan`, `periode_tagihan`), Log = `id_tiket`. `duplicated(..., keep=False)` membuat semua baris kembar ikut karantina. Menambah lima tes VAL-02 di `tests/test_validator.py`.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `28 passed in 2.90s`.
+- Keputusan penting: Kunci kosong atau gagal parse dikecualikan dari pengecekan duplikat agar tidak menimpa VAL-01/VAL-04; tabel dengan entitas sama sudah digabung ingester, jadi duplikat lintas file terlihat sebagai dua baris dalam satu DataFrame.
+- Berikutnya: M3 Langkah 2c — VAL-03 logika waktu (`waktu_selesai` < `waktu_lapor` hanya jika keduanya terbaca).
+
+## 2026-11-30 — M3: VAL-03 logika waktu
+- Dikerjakan: Menambahkan `_validasi_val03` di `backend/core/validator.py`; pemeriksaan hanya untuk tiket `Closed` dengan kedua waktu terbaca. Helper `_kunci_dapat_dicek` diganti nama menjadi `_nilai_terbaca` agar bisa dipakai VAL-02 maupun VAL-03. Menambah lima tes di `tests/test_validator.py`, termasuk tiket melintasi tengah malam dan multi-error `VAL-01; VAL-03`.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `33 passed in 3.46s`.
+- Keputusan penting: Tiket `Open`/`In Progress` dengan `waktu_selesai` terisi tidak diperiksa VAL-03, sesuai catatan PRD 6.3; nilai kosong/gagal-parse tetap menjadi domain VAL-01/VAL-04.
+- Berikutnya: M3 Langkah 2d — VAL-04 format & rentang (tanggal/periode gagal-parse, nominal ≤ 0 atau bukan angka, nilai di luar kamus).
+
+## 2026-11-30 — M3: VAL-04 format & rentang
+- Dikerjakan: Menambahkan `_gagal_parse`, `_nominal_tidak_wajar`, `_nilai_di_luar_kamus`, dan `_validasi_val04` di `backend/core/validator.py`; pesan VAL-04 dirangkai dalam urutan format tanggal → nominal → nilai tak dikenali. Helper `_gabungkan_pesan` kini mencegah pesan/saran identik berulang. Menambah empat tes VAL-04 di `tests/test_validator.py`.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `37 passed in 2.85s`.
+- Keputusan penting: Uji dari langkah VAL-01/02/03 yang dulu menganggap baris gagal-parse sebagai "valid" diperbarui menjadi "kode VAL-04", karena kini VAL-04 aktif; tujuan aslinya (VAL-01/02/03 tidak menangkap kasus itu) tetap diuji. Sel nominal kosong tetap VAL-01, bukan VAL-04.
+- Berikutnya: M3 Langkah 2e — VAL-05 rekonsiliasi silang dengan periode target default periode terbaru, Nonaktif tidak terkena, kualitas baris Billing tidak memengaruhi.
+
+## 2026-11-30 — M3: VAL-05 rekonsiliasi silang
+- Dikerjakan: Menambahkan `_periode_target_efektif`, `_id_untuk_pencocokan`, dan `_validasi_val05` di `backend/core/validator.py`. Default periode target adalah `YYYY-MM` terbesar yang terbaca di Billing; seluruh baris Billing dipakai apa adanya tanpa melihat kualitasnya. Menambah tujuh tes VAL-05 di `tests/test_validator.py`.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `44 passed in 2.86s`.
+- Keputusan penting: VAL-05 dilewati bila Master/Billing kosong atau tidak ada periode terbaca; ID diseragamkan (strip + kapital) hanya untuk pencocokan. Baris Billing dengan VAL-02/VAL-04 tetap dihitung sebagai bukti tagihan.
+- Berikutnya: M3 Langkah 3 — penggabungan multi-error dengan pemisah '; ' sesuai urutan VAL-01 → VAL-05 (uji menyeluruh urutan lima aturan).
+
+## 2026-11-30 — M3: Uji urutan multi-error
+- Dikerjakan: Menambah dua tes di `tests/test_validator.py` tanpa mengubah logika: Master dengan `VAL-01; VAL-02; VAL-04; VAL-05` dan Log dengan `VAL-01; VAL-02; VAL-03`, lengkap dengan urutan `alasan_error` dan `saran_perbaikan` serta pemeriksaan jumlah segmen yang sama.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `46 passed in 2.89s`.
+- Keputusan penting: VAL-03 dan VAL-05 tidak mungkin muncul pada baris yang sama karena cakupan entitas berbeda, sehingga urutan lengkap diuji lewat dua baris; kode aturan tidak pernah terulang berkat deduplikasi di `_gabungkan_pesan`.
+- Berikutnya: M3 Langkah 4 — uji menyeluruh pada `sample_data/` terhadap tabel PRD 9.3 dan `sample_data/_expected.json` (26/26/11 unik; 18/16/8/12/12 per aturan).
+
+## 2026-11-30 — M3: Uji menyeluruh sample_data
+- Dikerjakan: Menambah `test_validasi_sample_data_sama_dengan_expected` di `tests/test_validator.py` yang menjalankan `ingest_files` → `clean_dataframe` → `validasi_entitas` pada 4 file sampel dengan `periode_target="2026-10"`, lalu membandingkan ringkasan dan 63 baris karantina dengan `sample_data/_expected.json` serta tabel PRD 9.3.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `47 passed in 3.13s`.
+- Keputusan penting: Hasil persis sama: masuk 1.504, karantina unik 63 (26/26/11), valid 1.441, per aturan 18/16/8/12/12; tidak ada angka atau tes yang diubah untuk menyesuaikan hasil.
+- Berikutnya: Menunggu jawaban Cek Paham M3 sebelum lanjut ke M4.
+
+## 2026-11-30 — M3: Cek Paham dijawab pemilik
+- Dikerjakan: Memperbarui status M3 menjadi selesai setelah pemilik menjawab Cek Paham dengan tepat: VAL-05 memakai periode target agar tagihan bulan lain tidak dianggap cukup, dan kualitas baris Billing tidak ikut dihitung agar satu kesalahan nominal tidak mengarantina pelanggan di Master sebagai "belum ditagih".
+- Hasil tes: Tidak ada perubahan kode; terakhir `.\.venv\Scripts\python.exe -m pytest -q` → `47 passed in 3.13s`.
+- Keputusan penting: Tanggung jawab aturan dipisah — VAL-01/VAL-04 menangani kualitas Billing, VAL-05 hanya mengecek keberadaan tagihan pada periode target.
+- Berikutnya: Menunggu instruksi pemilik untuk memulai M4.
