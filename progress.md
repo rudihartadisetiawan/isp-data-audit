@@ -172,3 +172,63 @@ Format entri:
 - Hasil tes: Tidak ada perubahan kode; terakhir `.\.venv\Scripts\python.exe -m pytest -q` → `47 passed in 3.13s`.
 - Keputusan penting: Tanggung jawab aturan dipisah — VAL-01/VAL-04 menangani kualitas Billing, VAL-05 hanya mengecek keberadaan tagihan pada periode target.
 - Berikutnya: Menunggu instruksi pemilik untuk memulai M4.
+
+## 2026-11-30 — M4: KPI dasar pada fixture mini
+- Dikerjakan: Membuat `backend/core/analyzer.py` dengan `_durasi_closed`, `_metrik_dasar`, dan `hitung_kpi(df_gangguan_valid, df_master=None, wilayah=None, layanan=None)`. Membuat `tests/test_analyzer.py` dengan Master mini `NX-2001..NX-2006` dan fixture `tests/fixtures/kpi_mini.csv`.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `48 passed in 3.48s`; fixture menghasilkan `N_total=6`, `N_closed=5`, `N_open=1`, MTTR `4,0`, SLA `60%`, status `Memenuhi SLA`.
+- Keputusan penting: Hitung tangan ditunjukkan sebelum kode: 20,0 jam ÷ 5 = 4,0 jam dan 3/5 × 100 = 60%; batas SLA inklusif memakai `SLA_TARGET_JAM` dari `config.py`. Sementara itu `N_closed = 0` mengembalikan `None` untuk MTTR/SLA/status, akan diperiksa lagi pada langkah berikutnya.
+- Berikutnya: M4 Langkah 2a — volume & persen selesai, lalu distribusi penyebab.
+
+## 2026-11-30 — M4: Distribusi penyebab & kasus tanpa Closed
+- Dikerjakan: Menambahkan `_distribusi_penyebab` di `backend/core/analyzer.py` dan memasukkan `distribusi_penyebab` ke hasil `hitung_kpi`. Menambah dua tes di `tests/test_analyzer.py` untuk `N_closed = 0` dan DataFrame kosong; tes fixture diperbarui dengan distribusi `33,33/16,67/16,67/33,33`.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `50 passed in 3.21s`.
+- Keputusan penting: Distribusi memakai seluruh tiket valid sebagai penyebut (`N_total`), bukan hanya `Closed`; kategori kosong jatuh ke `Lainnya`; `N_closed = 0` mengembalikan `None` untuk MTTR/SLA/status tanpa pembagian nol.
+- Berikutnya: M4 Langkah 2b — pencarian wilayah/layanan dari Master (termasuk "Tidak Diketahui" dan ID duplikat ambigu).
+
+## 2026-11-30 — M4: Lookup wilayah/layanan dari Master
+- Dikerjakan: Menambahkan `_id_bersih`, `_teks_terisi`, `_tabel_lookup_master`, dan `_beri_wilayah_layanan` di `backend/core/analyzer.py`. Lookup memakai seluruh Master lengkap (termasuk yang dikarantina), membuang ID duplikat, dan memetakan tiket tak ditemukan ke "Tidak Diketahui". Menambah tiga tes helper di `tests/test_analyzer.py`.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `53 passed in 3.14s`.
+- Keputusan penting: Perbaikan konstruksi DataFrame lookup memakai `.to_numpy()` agar index string tidak menyebabkan misalignment; hasil `.map()` dicast ke `object` sebelum `fillna` agar tidak ada peringatan tipe Pandas.
+- Berikutnya: M4 Langkah 2c — agregasi per wilayah/layanan dengan MTTR gabungan = total durasi ÷ total tiket selesai.
+
+## 2026-11-30 — M4: Agregasi wilayah/layanan & filter
+- Dikerjakan: Menambahkan `_metrik_grup` di `backend/core/analyzer.py`; `hitung_kpi` kini memetakan tiket ke wilayah/layanan, menerapkan filter opsional, lalu menghasilkan `per_wilayah` dan `per_layanan`. Menambah dua tes agregasi/filter dan memperbarui tiga tes lama dengan kunci baru.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `55 passed in 3.62s`.
+- Keputusan penting: MTTR grup = total durasi ÷ total tiket Closed dalam grup; kasus 1+1+7 jam menghasilkan 3,0 jam, bukan rata-rata 1 dan 7 (4,0 jam). Filter diterapkan sebelum perhitungan sehingga KPI utama dan kedua tabel agregasi konsisten.
+- Berikutnya: M4 Langkah 2d — tren harian jumlah tiket valid per tanggal `waktu_lapor`.
+
+## 2026-11-30 — M4: Tren harian tiket valid
+- Dikerjakan: Menambahkan `_tren_harian` di `backend/core/analyzer.py` dan `tren_harian` ke hasil `hitung_kpi`. Menambah tes langsung untuk urutan tanggal dan pengabaian `NaT`, serta memperbarui tiga tes lama dengan kunci baru.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `56 passed in 3.19s`.
+- Keputusan penting: Tren memakai tanggal `waktu_lapor` (bukan `waktu_selesai`), diformat `YYYY-MM-DD`, diurutkan menaik; hanya tanggal yang ada yang dibuatkan entri.
+- Berikutnya: M4 Langkah 2e — potensi selisih tagihan dari baris Master dengan VAL-05.
+
+## 2026-11-30 — M4: Potensi selisih tagihan
+- Dikerjakan: Menambahkan `_potensi_selisih_tagihan` di `backend/core/analyzer.py` dan `potensi_selisih_tagihan` ke hasil `hitung_kpi`. Menambah dua tes (kasus campuran dan angka sampel) serta memperbarui tiga expected dict lama.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `58 passed in 3.40s`.
+- Keputusan penting: Semua baris dengan `VAL-05` ikut dihitung walau punya aturan lain; biaya kosong, non-positif, atau gagal-parse tidak dijumlahkan dan masuk `tanpa_estimasi`. Metrik ini tidak ikut filter tiket karena dihitung dari seluruh Master.
+- Berikutnya: M4 Langkah 3 — buat `backend/core/exporter.py` dengan `ekspor_laporan_auditable()` dan `ekspor_excel()` memakai `openpyxl` via `ExcelWriter` Pandas.
+
+## 2026-11-30 — M4: Data_Perlu_Revisi.xlsx
+- Dikerjakan: Membuat `backend/core/exporter.py` dengan `ekspor_data_perlu_revisi`, `_sanitasi_sel`, `_nilai_asli`, `_siapkan_sheet_entitas`, `_hitung_per_aturan`, dan penataan sheet. Membuat `tests/test_exporter.py` untuk sanitasi rumus, nilai asli dari `data_mentah`, Ringkasan per entitas/aturan, urutan kolom, dan sorotan warna.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `69 passed in 3.58s`.
+- Keputusan penting: Nilai asli diambil dari `data_mentah` lewat kunci `sumber_file`, `sumber_sheet`, `nomor_baris_asal`; bila tidak ada, exporter memakai nilai dari DataFrame karantina. Sel teks berawalan `=`, `+`, `-`, `@`, tab, atau CR diberi apostrof sebelum ditulis.
+- Berikutnya: M4 Langkah 3b — `Laporan_Operasional_Nexa.xlsx` lima sheet: `Ringkasan KPI`, `Valid_Pelanggan`, `Valid_Gangguan`, `Valid_Billing`, `Log Audit & Karantina`.
+
+## 2026-11-30 — M4: Laporan_Operasional_Nexa.xlsx
+- Dikerjakan: Menambahkan `ekspor_laporan_operasional` di `backend/core/exporter.py` beserta helper `_tulis_ringkasan_kpi`, `_siapkan_sheet_valid`, `_tulis_log_audit`, `_nilai_tampil`, dan `_tulis_tabel`. Menambah dua tes di `tests/test_exporter.py` untuk lima sheet, filter, nilai `None` → "—", data valid tanpa filter, statistik audit, dan sanitasi ringkasan karantina.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `71 passed in 4.46s`.
+- Keputusan penting: Sheet `Valid_*` selalu memuat seluruh baris valid dan tidak dipengaruhi filter; hanya `Ringkasan KPI` yang terfilter. Keterangan tanpa filter ditulis "Tanpa filter" agar tidak tersirat sebagai rumus oleh aturan sanitasi awalan `-`.
+- Berikutnya: M4 Langkah 3c — `Template_Operasional_Nexa.xlsx` tiga sheet dengan contoh baris dan tanggal DD/MM/YYYY.
+
+## 2026-11-30 — M4: Template_Operasional_Nexa.xlsx
+- Dikerjakan: Menambahkan `ekspor_template` di `backend/core/exporter.py` dengan tiga sheet (`Pelanggan`, `Gangguan`, `Billing`), header dari `SKEMA_ENTITAS`, satu baris contoh per sheet, dan format sel teks `@` pada kolom tanggal/waktu/periode. Menambah tes di `tests/test_exporter.py`.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `72 passed in 3.60s`.
+- Keputusan penting: Semua contoh tanggal ditulis sebagai teks (`03/04/2026`, `03/04/2026 08:00`, `04/2026`) supaya sesuai aturan baca tanggal DD/MM/YYYY dan tidak diubah Excel saat dibuka.
+- Berikutnya: M4 Langkah 4 — cocokkan hasil KPI sampel dengan `sample_data/_expected.json`, lalu buka kedua file Excel dan tunjukkan isinya.
+
+## 2026-11-30 — M4: KPI sampel & dua file Excel akhir
+- Dikerjakan: Menambahkan `test_kpi_sample_data_sama_dengan_expected` di `tests/test_analyzer.py` yang menjalankan `ingest → clean → validate → analyze` pada empat file sampel. Menghasilkan `storage/exports/Data_Perlu_Revisi.xlsx` dan `storage/exports/Laporan_Operasional_Nexa.xlsx`, lalu membaca keduanya dengan `openpyxl` dan menampilkan isi tiap sheet.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `73 passed in 3.83s`; `KPI_COCOK_DENGAN_EXPECTED: True` dan `POTENSI_COCOK: True`.
+- Keputusan penting: KPI sampel persis: N_total 574, N_closed 481, N_open 93, MTTR 5,2779 jam, SLA 36,59%, potensi Rp 12.800.000 untuk 12 pelanggan. Berkas ekspor berada di `storage/exports/` yang diabaikan Git; `git status` tidak menampilkan berkas tersebut.
+- Berikutnya: Ajukan Cek Paham M4 — *apa beda MTTR dan SLA Compliance, dan mengapa tiket Open tidak ikut dihitung?* Tunggu jawaban pemilik sebelum menandai M4 selesai dan sebelum M5.
