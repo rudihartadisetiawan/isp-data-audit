@@ -344,6 +344,165 @@ def tanam_error_billing_val02(
     return hasil
 
 
+def tanam_error_gangguan_val01_pelanggan(
+    df_gangguan: pd.DataFrame,
+    catatan_error: list[CatatanError],
+) -> pd.DataFrame:
+    """Mengosongkan id_pelanggan pada TKT-2026-0101..0103 (VAL-01, 3 baris)."""
+    hasil = df_gangguan.copy()
+    hasil["id_pelanggan"] = hasil["id_pelanggan"].astype(object)
+    target_ids = [f"TKT-2026-{n:04d}" for n in range(101, 104)]
+    hasil.loc[hasil["id_tiket"].isin(target_ids), "id_pelanggan"] = None
+
+    for id_tiket in target_ids:
+        catatan_error.append(CatatanError("gangguan", id_tiket, "VAL-01", 1))
+    print(f"[Gangguan 4c] VAL-01 (id_pelanggan kosong): {len(target_ids)} baris ditanam")
+    return hasil
+
+
+def tanam_error_gangguan_val01_waktu_lapor(
+    df_gangguan: pd.DataFrame,
+    catatan_error: list[CatatanError],
+) -> pd.DataFrame:
+    """Mengosongkan waktu_lapor pada TKT-2026-0111..0112 (VAL-01, 2 baris)."""
+    hasil = df_gangguan.copy()
+    hasil["waktu_lapor"] = hasil["waktu_lapor"].astype(object)
+    target_ids = [f"TKT-2026-{n:04d}" for n in range(111, 113)]
+    hasil.loc[hasil["id_tiket"].isin(target_ids), "waktu_lapor"] = None
+
+    for id_tiket in target_ids:
+        catatan_error.append(CatatanError("gangguan", id_tiket, "VAL-01", 1))
+    print(f"[Gangguan 4c] VAL-01 (waktu_lapor kosong): {len(target_ids)} baris ditanam")
+    return hasil
+
+
+def tanam_error_gangguan_val01_waktu_selesai(
+    df_gangguan: pd.DataFrame,
+    catatan_error: list[CatatanError],
+) -> pd.DataFrame:
+    """Memaksa status Closed lalu mengosongkan waktu_selesai pada TKT-2026-0121..0123 (3 baris)."""
+    hasil = df_gangguan.copy()
+    hasil["waktu_selesai"] = hasil["waktu_selesai"].astype(object)
+    target_ids = [f"TKT-2026-{n:04d}" for n in range(121, 124)]
+    mask = hasil["id_tiket"].isin(target_ids)
+    hasil.loc[mask, "status_tiket"] = "Closed"
+    hasil.loc[mask, "waktu_selesai"] = None
+
+    for id_tiket in target_ids:
+        catatan_error.append(CatatanError("gangguan", id_tiket, "VAL-01", 1))
+    print(f"[Gangguan 4c] VAL-01 (Closed tanpa waktu_selesai): {len(target_ids)} baris ditanam")
+    return hasil
+
+
+def tanam_error_gangguan_val02(
+    df_gangguan: pd.DataFrame,
+    catatan_error: list[CatatanError],
+) -> pd.DataFrame:
+    """Menyalin persis tiket TKT-2026-0131..0133 ke akhir DataFrame (6 baris terdampak)."""
+    duplikat_ids = [f"TKT-2026-{n:04d}" for n in range(131, 134)]
+    baris_ganda = df_gangguan[df_gangguan["id_tiket"].isin(duplikat_ids)].copy()
+    hasil = pd.concat([df_gangguan, baris_ganda], ignore_index=True)
+
+    for id_tiket in duplikat_ids:
+        catatan_error.append(CatatanError("gangguan", id_tiket, "VAL-02", 2))
+    print(f"[Gangguan 4c] VAL-02 (duplikat id_tiket): {len(duplikat_ids) * 2} baris terdampak (3 ditambahkan)")
+    return hasil
+
+
+def tanam_error_gangguan_val03(
+    df_gangguan: pd.DataFrame,
+    catatan_error: list[CatatanError],
+) -> pd.DataFrame:
+    """Membuat waktu_selesai < waktu_lapor (1-3 jam mundur) pada TKT-2026-0141..0146 (6 baris)."""
+    hasil = df_gangguan.copy()
+    hasil["waktu_selesai"] = hasil["waktu_selesai"].astype(object)
+    target_ids = [f"TKT-2026-{n:04d}" for n in range(141, 147)]
+
+    for idx, id_tiket in enumerate(target_ids):
+        mask = hasil["id_tiket"] == id_tiket
+        lapor = pd.Timestamp(hasil.loc[mask, "waktu_lapor"].iloc[0])
+        hasil.loc[mask, "status_tiket"] = "Closed"
+        hasil.loc[mask, "waktu_selesai"] = lapor.to_pydatetime() - timedelta(hours=1 + (idx % 3))
+        catatan_error.append(CatatanError("gangguan", id_tiket, "VAL-03", 1))
+
+    print(f"[Gangguan 4c] VAL-03 (waktu_selesai < waktu_lapor): {len(target_ids)} baris ditanam")
+    return hasil
+
+
+def tanam_error_gangguan_val04_waktu_lapor(
+    df_gangguan: pd.DataFrame,
+    catatan_error: list[CatatanError],
+) -> pd.DataFrame:
+    """Mengganti waktu_lapor menjadi teks tak terbaca pada TKT-2026-0151..0152 (2 baris)."""
+    hasil = df_gangguan.copy()
+    hasil["waktu_lapor"] = hasil["waktu_lapor"].astype(object)
+    hasil.loc[hasil["id_tiket"] == "TKT-2026-0151", "waktu_lapor"] = "32/13/2026 08:00"
+    hasil.loc[hasil["id_tiket"] == "TKT-2026-0152", "waktu_lapor"] = "kemarin sore"
+
+    for id_tiket in ("TKT-2026-0151", "TKT-2026-0152"):
+        catatan_error.append(CatatanError("gangguan", id_tiket, "VAL-04", 1))
+    print("[Gangguan 4c] VAL-04 (waktu_lapor tak terbaca): 2 baris ditanam")
+    return hasil
+
+
+def tanam_error_gangguan_val04_status(
+    df_gangguan: pd.DataFrame,
+    catatan_error: list[CatatanError],
+) -> pd.DataFrame:
+    """Mengubah status_tiket menjadi 'Tertunda' dan waktu_selesai kosong pada 0161..0162 (2 baris)."""
+    hasil = df_gangguan.copy()
+    hasil["status_tiket"] = hasil["status_tiket"].astype(object)
+    hasil["waktu_selesai"] = hasil["waktu_selesai"].astype(object)
+    target_ids = ["TKT-2026-0161", "TKT-2026-0162"]
+    mask = hasil["id_tiket"].isin(target_ids)
+    hasil.loc[mask, "status_tiket"] = "Tertunda"
+    hasil.loc[mask, "waktu_selesai"] = None
+
+    for id_tiket in target_ids:
+        catatan_error.append(CatatanError("gangguan", id_tiket, "VAL-04", 1))
+    print("[Gangguan 4c] VAL-04 (status_tiket = Tertunda): 2 baris ditanam")
+    return hasil
+
+
+def tanam_error_gangguan_multi(
+    df_gangguan: pd.DataFrame,
+    catatan_error: list[CatatanError],
+) -> pd.DataFrame:
+    """Menanam multi-error VAL-01 (id_pelanggan kosong) + VAL-03 pada TKT-2026-0171..0172 (2 baris)."""
+    hasil = df_gangguan.copy()
+    hasil["id_pelanggan"] = hasil["id_pelanggan"].astype(object)
+    hasil["waktu_selesai"] = hasil["waktu_selesai"].astype(object)
+    target_ids = ["TKT-2026-0171", "TKT-2026-0172"]
+
+    for id_tiket in target_ids:
+        mask = hasil["id_tiket"] == id_tiket
+        lapor = pd.Timestamp(hasil.loc[mask, "waktu_lapor"].iloc[0])
+        hasil.loc[mask, "id_pelanggan"] = None
+        hasil.loc[mask, "status_tiket"] = "Closed"
+        hasil.loc[mask, "waktu_selesai"] = lapor.to_pydatetime() - timedelta(hours=2)
+        catatan_error.append(CatatanError("gangguan", id_tiket, "VAL-01", 1))
+        catatan_error.append(CatatanError("gangguan", id_tiket, "VAL-03", 1))
+
+    print(f"[Gangguan 4c] Multi-error VAL-01+VAL-03: {len(target_ids)} baris ditanam")
+    return hasil
+
+
+def hitung_baris_unik(catatan_error: list[CatatanError]) -> dict[str, int]:
+    """Menurunkan jumlah baris unik terkarantina per entitas dari catatan_error.
+
+    Mengambil nilai jumlah_baris maksimum per kunci unik per entitas, lalu menjumlahkannya.
+    """
+    maks_per_kunci: dict[tuple[str, str], int] = {}
+    for item in catatan_error:
+        kunci = (item.entitas, item.kunci_baris)
+        maks_per_kunci[kunci] = max(maks_per_kunci.get(kunci, 0), item.jumlah_baris)
+
+    total_per_entitas: dict[str, int] = {}
+    for (entitas, _), jml in maks_per_kunci.items():
+        total_per_entitas[entitas] = total_per_entitas.get(entitas, 0) + jml
+    return total_per_entitas
+
+
 def _hitung_per_aturan(catatan_error: list[CatatanError], entitas: str) -> dict[str, int]:
     """Menjumlahkan jumlah_baris per kode_aturan untuk satu entitas."""
     hasil: dict[str, int] = {}
@@ -353,37 +512,73 @@ def _hitung_per_aturan(catatan_error: list[CatatanError], entitas: str) -> dict[
     return hasil
 
 
-def _verifikasi_master_dan_billing(
+def _verifikasi_semua_error(
     df_area: pd.DataFrame,
     df_tambahan: pd.DataFrame,
+    df_gangguan: pd.DataFrame,
     df_billing: pd.DataFrame,
     catatan_error: list[CatatanError],
 ) -> None:
-    """Memastikan jumlah baris, keunikan skenario Master, dan hitungan error Billing."""
-    master_notes = [c for c in catatan_error if c.entitas == "pelanggan"]
-    aturan_per_id: dict[str, list[str]] = {}
-    for item in master_notes:
-        aturan_per_id.setdefault(item.kunci_baris, []).append(item.kode_aturan)
+    """Memastikan jumlah baris, keunikan skenario, dan kesesuaian total dengan tabel PRD 9.3."""
+    for entitas, pengecualian in (
+        ("pelanggan", {"NX-1070": ["VAL-01", "VAL-04"]}),
+        ("gangguan", {"TKT-2026-0171": ["VAL-01", "VAL-03"], "TKT-2026-0172": ["VAL-01", "VAL-03"]}),
+    ):
+        aturan_per_kunci: dict[str, list[str]] = {}
+        for item in catatan_error:
+            if item.entitas == entitas:
+                aturan_per_kunci.setdefault(item.kunci_baris, []).append(item.kode_aturan)
+        for kunci, aturan in aturan_per_kunci.items():
+            if kunci in pengecualian:
+                assert sorted(aturan) == pengecualian[kunci], f"{kunci}: {aturan}"
+            else:
+                assert len(aturan) == 1, f"{kunci} muncul di lebih dari satu skenario: {aturan}"
 
-    for id_pel, aturan in aturan_per_id.items():
-        if id_pel == "NX-1070":
-            assert sorted(aturan) == ["VAL-01", "VAL-04"], f"NX-1070 harusnya VAL-01+VAL-04, dapat {aturan}"
-        else:
-            assert len(aturan) == 1, f"{id_pel} muncul di lebih dari satu skenario: {aturan}"
-
-    assert len(df_area) == 300
-    assert len(df_tambahan) == 20
+    assert len(df_area) == 300 and len(df_tambahan) == 20
+    assert len(df_gangguan) == 600, f"Harusnya 600 baris gangguan, dapat {len(df_gangguan)}"
     assert len(df_billing) == 584, f"Harusnya 584 baris billing, dapat {len(df_billing)}"
-    assert _hitung_per_aturan(catatan_error, "pelanggan") == {
-        "VAL-01": 5, "VAL-02": 6, "VAL-04": 4, "VAL-05": 12
-    }
-    assert _hitung_per_aturan(catatan_error, "billing") == {
-        "VAL-01": 3, "VAL-02": 4, "VAL-04": 4
-    }
+
+    unik = hitung_baris_unik(catatan_error)
+    assert unik == {"pelanggan": 26, "gangguan": 26, "billing": 11}, unik
+    assert _hitung_per_aturan(catatan_error, "pelanggan") == {"VAL-01": 5, "VAL-02": 6, "VAL-04": 4, "VAL-05": 12}
+    assert _hitung_per_aturan(catatan_error, "gangguan") == {"VAL-01": 10, "VAL-02": 6, "VAL-03": 8, "VAL-04": 4}
+    assert _hitung_per_aturan(catatan_error, "billing") == {"VAL-01": 3, "VAL-02": 4, "VAL-04": 4}
+
+
+def _cetak_ringkasan_prd_93(
+    masuk_per_entitas: dict[str, int],
+    catatan_error: list[CatatanError],
+) -> None:
+    """Mencetak tabel gabungan sesuai format PRD Bagian 9.3."""
+    unik = hitung_baris_unik(catatan_error)
+    aturan_list = ("VAL-01", "VAL-02", "VAL-03", "VAL-04", "VAL-05")
+    print("\n=== Tabel Ringkasan Gabungan (PRD 9.3) ===")
+    header = f"{'Entitas':<10} {'Masuk':>6} {'Karantina':>10} {'Valid':>6}  " + "  ".join(f"{a:>6}" for a in aturan_list)
+    print(header)
+    print("-" * len(header))
+
+    total_masuk, total_karantina, total_valid = 0, 0, 0
+    total_aturan = {a: 0 for a in aturan_list}
+    for ent, label in (("pelanggan", "Pelanggan"), ("gangguan", "Gangguan"), ("billing", "Billing")):
+        masuk = masuk_per_entitas[ent]
+        kar = unik[ent]
+        val = masuk - kar
+        total_masuk += masuk
+        total_karantina += kar
+        total_valid += val
+        per_a = _hitung_per_aturan(catatan_error, ent)
+        for a in aturan_list:
+            total_aturan[a] += per_a.get(a, 0)
+        kolom_a = "  ".join(f"{per_a.get(a, 0):>6}" if per_a.get(a, 0) else f"{'—':>6}" for a in aturan_list)
+        print(f"{label:<10} {masuk:>6} {kar:>10} {val:>6}  {kolom_a}")
+
+    print("-" * len(header))
+    kolom_tot = "  ".join(f"{total_aturan[a]:>6}" for a in aturan_list)
+    print(f"{'Total':<10} {total_masuk:>6} {total_karantina:>10} {total_valid:>6}  {kolom_tot}")
 
 
 def main() -> None:
-    """Menjalankan generator sampai tahap 4b (Master + Billing) di memori."""
+    """Menjalankan generator sampai tahap 4c (Master + Billing + Gangguan) di memori."""
     rng = random.Random(42)
 
     df_pelanggan = buat_pelanggan_bersih(rng)
@@ -403,21 +598,25 @@ def main() -> None:
     df_billing = tanam_error_billing_val04(df_billing, catatan_error)
     df_billing = tanam_error_billing_val02(df_billing, catatan_error)
 
-    _verifikasi_master_dan_billing(df_area, df_tambahan, df_billing, catatan_error)
+    df_gangguan = tanam_error_gangguan_val01_pelanggan(df_gangguan, catatan_error)
+    df_gangguan = tanam_error_gangguan_val01_waktu_lapor(df_gangguan, catatan_error)
+    df_gangguan = tanam_error_gangguan_val01_waktu_selesai(df_gangguan, catatan_error)
+    df_gangguan = tanam_error_gangguan_val02(df_gangguan, catatan_error)
+    df_gangguan = tanam_error_gangguan_val03(df_gangguan, catatan_error)
+    df_gangguan = tanam_error_gangguan_val04_waktu_lapor(df_gangguan, catatan_error)
+    df_gangguan = tanam_error_gangguan_val04_status(df_gangguan, catatan_error)
+    df_gangguan = tanam_error_gangguan_multi(df_gangguan, catatan_error)
 
-    print("\n=== Pemeriksaan Baris Contoh Master ===")
-    print("NX-1062 & NX-1070 (area):")
-    print(df_area[df_area["id_pelanggan"].isin(["NX-1062", "NX-1070"])].to_string(index=False))
-    print("\nNX-1010 (area):")
-    print(df_area[df_area["id_pelanggan"] == "NX-1010"].to_string(index=False))
-    print("\nNX-1010 (tambahan):")
-    print(df_tambahan[df_tambahan["id_pelanggan"] == "NX-1010"].to_string(index=False))
+    _verifikasi_semua_error(df_area, df_tambahan, df_gangguan, df_billing, catatan_error)
 
-    print("\n=== Ringkasan Billing 4b ===")
-    print(f"Total baris billing: {len(df_billing)}")
-    hitungan_billing = _hitung_per_aturan(catatan_error, "billing")
-    for kode in ("VAL-01", "VAL-02", "VAL-04"):
-        print(f"  {kode}: {hitungan_billing.get(kode, 0)}")
+    print("\n=== Pemeriksaan Baris Contoh Log Gangguan ===")
+    contoh_ids = ["TKT-2026-0121", "TKT-2026-0131", "TKT-2026-0141", "TKT-2026-0151", "TKT-2026-0171"]
+    print(df_gangguan[df_gangguan["id_tiket"].isin(contoh_ids)].to_string(index=False))
+
+    _cetak_ringkasan_prd_93(
+        {"pelanggan": len(df_area) + len(df_tambahan), "gangguan": len(df_gangguan), "billing": len(df_billing)},
+        catatan_error,
+    )
 
 
 if __name__ == "__main__":
