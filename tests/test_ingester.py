@@ -7,6 +7,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from backend.core.cleaner import clean_dataframe
 from backend.core.ingester import (
     IngestError,
     baca_file_tabel,
@@ -71,3 +72,46 @@ def test_ingest_gabung_entitas_dan_kolom_wajib_hilang(tmp_path: Path) -> None:
     assert len(hasil["raw_datasets"]["pelanggan"]) == 2
     assert len(hasil["kolom_wajib_hilang"]) == 1
     assert hasil["kolom_wajib_hilang"][0]["kolom_hilang"] == ["biaya_langganan"]
+
+
+def test_ingest_dan_clean_sample_data() -> None:
+    """Memastikan 4 file sample_data/ terbaca utuh dan baris kotor tapi benar rapi setelah cleaner."""
+    sample_dir = Path(__file__).resolve().parent.parent / "sample_data"
+    files = [
+        sample_dir / "pelanggan_area.xlsx",
+        sample_dir / "pelanggan_tambahan.xlsx",
+        sample_dir / "log_gangguan_noc.csv",
+        sample_dir / "rekap_billing.xlsx",
+    ]
+    hasil = ingest_files(files)
+
+    assert hasil["kolom_wajib_hilang"] == []
+    assert len(hasil["datasets"]["pelanggan"]) == 320
+    assert len(hasil["datasets"]["gangguan"]) == 600
+    assert len(hasil["datasets"]["billing"]) == 584
+
+    pel = clean_dataframe(hasil["datasets"]["pelanggan"])
+    gang = clean_dataframe(hasil["datasets"]["gangguan"])
+    bill = clean_dataframe(hasil["datasets"]["billing"])
+
+    # Baris kotor tapi benar pada pelanggan_area & pelanggan_tambahan (header alias)
+    nx_1097 = pel[pel["id_pelanggan"] == "NX-1097"].iloc[0]
+    assert nx_1097["status_pelanggan"] == "Aktif"
+    assert nx_1097["wilayah"] == "Kudus"
+    assert bool(nx_1097["_gagal_parse_tanggal_aktivasi"]) is False
+
+    nx_1308 = pel[pel["id_pelanggan"] == "NX-1308"].iloc[0]
+    assert nx_1308["status_pelanggan"] == "Aktif"
+    assert nx_1308["wilayah"] == "Salatiga"
+
+    # Baris kotor tapi benar pada log_gangguan_noc.csv
+    tkt_385 = gang[gang["id_tiket"] == "TKT-2026-0385"].iloc[0]
+    assert tkt_385["waktu_lapor"] == pd.Timestamp(2026, 11, 8, 4, 44)
+    assert bool(tkt_385["_gagal_parse_waktu_lapor"]) is False
+
+    # Hanya baris error yang memicu _gagal_parse_*
+    assert int(pel["_gagal_parse_tanggal_aktivasi"].sum()) == 1
+    assert int(pel["_gagal_parse_biaya_langganan"].sum()) == 0
+    assert int(gang["_gagal_parse_waktu_lapor"].sum()) == 2
+    assert int(bill["_gagal_parse_periode_tagihan"].sum()) == 2
+    assert int(bill["_gagal_parse_nominal_tagihan"].sum()) == 0

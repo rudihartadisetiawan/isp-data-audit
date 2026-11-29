@@ -14,7 +14,7 @@ Format entri:
 ## Status Milestone
 
 - [x] M1 Fondasi & Data Sampel
-- [ ] M2 Ingester & Cleaner
+- [x] M2 Ingester & Cleaner
 - [ ] M3 Validator
 - [ ] M4 Analyzer & Exporter
 - [ ] M5 Backend API & Database
@@ -112,3 +112,9 @@ Format entri:
 - Hasil tes: `pytest -q` → `15 passed in ...`.
 - Keputusan penting: Baris kosong penuh dibuang tanpa dihitung sambil mempertahankan `nomor_baris_asal` asli (header = baris 1, data pertama = baris 2), dan `raw_datasets` disimpan selaras sebelum cleaning.
 - Berikutnya: M2 Langkah 4 — menguji `ingester` + `cleaner` pada 4 file di `sample_data/` untuk memastikan baris "kotor tapi benar" rapi setelah cleaner.
+
+## 2026-11-30 — M2: Uji integrasi ingester + cleaner pada sample_data/
+- Dikerjakan: Menambahkan `test_ingest_dan_clean_sample_data` di `tests/test_ingester.py` yang membaca 4 file di `sample_data/` dan menjalankannya ke `clean_dataframe`.
+- Hasil tes: `pytest -q` → `16 passed in 2.38s`.
+- Keputusan penting: Memastikan seluruh baris "kotor tapi benar" rapi tanpa memicu `_gagal_parse_*`, dan hanya baris error yang ditanam yang terdeteksi gagal-parse.
+- Berikutnya: Menunggu jawaban Cek Paham M2 sebelum lanjut ke M3.
