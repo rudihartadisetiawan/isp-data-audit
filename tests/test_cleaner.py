@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 import pandas as pd
 
-from backend.core.cleaner import normalisasi_angka, normalisasi_teks_dan_kunci
+from backend.core.cleaner import (
+    normalisasi_angka,
+    normalisasi_tanggal,
+    normalisasi_teks_dan_kunci,
+)
 
 
 def test_normalisasi_teks_dan_kunci_dasar() -> None:
@@ -64,3 +70,28 @@ def test_normalisasi_angka_rupiah_dan_gagal_parse() -> None:
     assert bool(hasil.loc[4, "_gagal_parse_biaya_langganan"]) is False
     assert pd.isna(hasil.loc[5, "biaya_langganan"])
     assert bool(hasil.loc[5, "_gagal_parse_biaya_langganan"]) is True
+
+
+def test_normalisasi_tanggal_eksplisit_dan_nat() -> None:
+    """Memastikan 03/04/2026 = 3 April, 31/02/2026 = NaT, dan sel datetime utuh."""
+    df = pd.DataFrame([
+        {"waktu_lapor": "03/04/2026"},
+        {"waktu_lapor": "03/04/2026 14:30"},
+        {"waktu_lapor": "2026-10-15 08:00:00"},
+        {"waktu_lapor": datetime(2026, 11, 2, 22, 0)},
+        {"waktu_lapor": "31/02/2026"},
+        {"waktu_lapor": "kemarin sore"},
+        {"waktu_lapor": None},
+    ])
+    hasil = normalisasi_tanggal(df, kolom_tanggal=("waktu_lapor",))
+
+    assert hasil.loc[0, "waktu_lapor"] == pd.Timestamp(2026, 4, 3, 0, 0, 0)
+    assert hasil.loc[1, "waktu_lapor"] == pd.Timestamp(2026, 4, 3, 14, 30, 0)
+    assert hasil.loc[2, "waktu_lapor"] == pd.Timestamp(2026, 10, 15, 8, 0, 0)
+    assert hasil.loc[3, "waktu_lapor"] == pd.Timestamp(2026, 11, 2, 22, 0, 0)
+    assert pd.isna(hasil.loc[4, "waktu_lapor"])
+    assert bool(hasil.loc[4, "_gagal_parse_waktu_lapor"]) is True
+    assert pd.isna(hasil.loc[5, "waktu_lapor"])
+    assert bool(hasil.loc[5, "_gagal_parse_waktu_lapor"]) is True
+    assert pd.isna(hasil.loc[6, "waktu_lapor"])
+    assert bool(hasil.loc[6, "_gagal_parse_waktu_lapor"]) is False

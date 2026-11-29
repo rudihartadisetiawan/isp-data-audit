@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import math
 import re
+from datetime import date, datetime
 from typing import Any
 
 import numpy as np
 import pandas as pd
+
+from backend.core.config import FORMAT_TANGGAL_EKSPLISIT
 
 _RE_TAK_TERLIHAT = re.compile(r"[\n\t\r]+")
 _RE_PREFIX_RP = re.compile(r"^rp\.?\s*", re.IGNORECASE)
@@ -106,6 +109,59 @@ def normalisasi_angka(
             continue
         pasangan = hasil[kolom].map(_konversi_satu_angka)
         hasil[kolom] = pd.Series([p[0] for p in pasangan], index=hasil.index, dtype="float64")
+        hasil[f"_gagal_parse_{kolom}"] = pd.Series(
+            [p[1] for p in pasangan], index=hasil.index, dtype="bool"
+        )
+    return hasil
+
+
+def _konversi_satu_tanggal(nilai: Any) -> tuple[pd.Timestamp | Any, bool]:
+    """Mengonversi satu nilai tanggal/waktu menjadi (Timestamp_atau_NaT, gagal_parse)."""
+    if nilai is None or pd.isna(nilai):
+        return pd.NaT, False
+    if isinstance(nilai, pd.Timestamp):
+        return nilai, False
+    if isinstance(nilai, datetime):
+        return pd.Timestamp(nilai), False
+    if isinstance(nilai, date):
+        return pd.Timestamp(nilai.year, nilai.month, nilai.day), False
+
+    teks = _RE_TAK_TERLIHAT.sub(" ", str(nilai)).strip()
+    if not teks:
+        return pd.NaT, False
+
+    for fmt in FORMAT_TANGGAL_EKSPLISIT:
+        try:
+            return pd.Timestamp(datetime.strptime(teks, fmt)), False
+        except ValueError:
+            continue
+
+    return pd.NaT, True
+
+
+def normalisasi_tanggal(
+    df: pd.DataFrame,
+    kolom_tanggal: tuple[str, ...] = ("tanggal_aktivasi", "waktu_lapor", "waktu_selesai"),
+) -> pd.DataFrame:
+    """Menormalisasi kolom tanggal/waktu memakai format eksplisit pada salinan DataFrame.
+
+    Sel bertipe tanggal dipakai apa adanya; teks dicoba memakai FORMAT_TANGGAL_EKSPLISIT.
+    Menambahkan penanda `_gagal_parse_<kolom>` untuk membedakan kosong vs gagal-parse.
+
+    Input:
+        df: DataFrame yang akan dinormalisasi.
+        kolom_tanggal: Daftar nama kolom tanggal/waktu.
+    Output:
+        Salinan DataFrame dengan kolom tanggal bertipe datetime64 dan penanda gagal-parse.
+    """
+    hasil = df.copy()
+    for kolom in kolom_tanggal:
+        if kolom not in hasil.columns:
+            continue
+        pasangan = hasil[kolom].map(_konversi_satu_tanggal)
+        hasil[kolom] = pd.to_datetime(
+            pd.Series([p[0] for p in pasangan], index=hasil.index)
+        )
         hasil[f"_gagal_parse_{kolom}"] = pd.Series(
             [p[1] for p in pasangan], index=hasil.index, dtype="bool"
         )
