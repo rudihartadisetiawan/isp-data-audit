@@ -1,0 +1,7 @@
+id_tiket,id_pelanggan,waktu_lapor,waktu_selesai,status_tiket,kategori_penyebab
+T1,NX-2001,02/11/2026 08:00,02/11/2026 09:00,Closed,FO Cut
+T2,NX-2002,02/11/2026 10:00,02/11/2026 12:30,Closed,Perangkat ONT
+T3,NX-2003,02/11/2026 22:00,03/11/2026 02:00,Closed,Konfigurasi Router/IP
+T4,NX-2004,02/11/2026 09:00,02/11/2026 13:30,Closed,FO Cut
+T5,NX-2005,02/11/2026 07:00,02/11/2026 15:00,Closed,Lainnya
+T6,NX-2006,02/11/2026 11:00,,Open,Perangkat ONT

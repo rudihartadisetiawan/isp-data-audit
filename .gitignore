@@ -1,0 +1,24 @@
+# Lingkungan Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Rahasia & data lokal (jangan pernah di-commit)
+.env
+storage/uploads/
+storage/sessions/
+storage/exports/
+storage/*.db
+
+# Data nyata (data sampel buatan generator BOLEH di-commit)
+data_asli/
+*.real.xlsx
+*.real.csv
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
