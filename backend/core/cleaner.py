@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from backend.core.config import FORMAT_PERIODE_EKSPLISIT, FORMAT_TANGGAL_EKSPLISIT
+from backend.core.config import FORMAT_PERIODE_EKSPLISIT, FORMAT_TANGGAL_EKSPLISIT, KAMUS_NILAI
 
 _RE_TAK_TERLIHAT = re.compile(r"[\n\t\r]+")
 _RE_PREFIX_RP = re.compile(r"^rp\.?\s*", re.IGNORECASE)
@@ -206,4 +206,63 @@ def normalisasi_periode_tagihan(df: pd.DataFrame) -> pd.DataFrame:
     hasil["_gagal_parse_periode_tagihan"] = pd.Series(
         [p[1] for p in pasangan], index=hasil.index, dtype="bool"
     )
+    return hasil
+
+
+def _petakan_nilai(nilai: Any, peta: dict[str, str], default_tak_dikenal: str | None = None) -> Any:
+    """Memetakan satu nilai memakai kamus nilai; mengembalikan nilai asli atau default bila tak dikenal."""
+    if nilai is None or pd.isna(nilai):
+        return default_tak_dikenal
+    teks = str(nilai).strip()
+    if not teks:
+        return default_tak_dikenal
+    kunci = teks.lower()
+    if kunci in peta:
+        return peta[kunci]
+    return default_tak_dikenal if default_tak_dikenal is not None else teks
+
+
+def terapkan_kamus_nilai(df: pd.DataFrame) -> pd.DataFrame:
+    """Menerapkan KAMUS_NILAI pada kolom status_pelanggan, layanan, status_tiket, dan kategori_penyebab.
+
+    Nilai tak dikenal pada status_pelanggan, layanan, dan status_tiket tidak ditebak
+    (dibiarkan apa adanya untuk ditangkap VAL-04). Hanya kategori_penyebab yang jatuh ke 'Lainnya'.
+
+    Input:
+        df: DataFrame yang sudah dinormalisasi teksnya.
+    Output:
+        Salinan DataFrame dengan nilai baku sesuai kamus.
+    """
+    hasil = df.copy()
+
+    for kolom in ("status_pelanggan", "layanan", "status_tiket"):
+        if kolom not in hasil.columns:
+            continue
+        peta = KAMUS_NILAI[kolom]
+        hasil[kolom] = hasil[kolom].map(lambda v, p=peta: _petakan_nilai(v, p, None))
+
+    if "kategori_penyebab" in hasil.columns:
+        peta_kat = KAMUS_NILAI["kategori_penyebab"]
+        hasil["kategori_penyebab"] = hasil["kategori_penyebab"].map(
+            lambda v, p=peta_kat: _petakan_nilai(v, p, "Lainnya")
+        )
+    elif "id_tiket" in hasil.columns:
+        hasil["kategori_penyebab"] = "Lainnya"
+
+    return hasil
+
+
+def clean_dataframe(df: pd.DataFrame) -> pd.DataFrame:
+    """Menjalankan seluruh pipeline pembersihan (2a-2e) secara berurutan pada salinan DataFrame.
+
+    Input:
+        df: DataFrame mentah hasil ingester.
+    Output:
+        Salinan DataFrame bersih beserta kolom penanda `_gagal_parse_<kolom>`.
+    """
+    hasil = normalisasi_teks_dan_kunci(df)
+    hasil = normalisasi_angka(hasil)
+    hasil = normalisasi_tanggal(hasil)
+    hasil = normalisasi_periode_tagihan(hasil)
+    hasil = terapkan_kamus_nilai(hasil)
     return hasil

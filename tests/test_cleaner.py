@@ -7,10 +7,12 @@ from datetime import datetime
 import pandas as pd
 
 from backend.core.cleaner import (
+    clean_dataframe,
     normalisasi_angka,
     normalisasi_periode_tagihan,
     normalisasi_tanggal,
     normalisasi_teks_dan_kunci,
+    terapkan_kamus_nilai,
 )
 
 
@@ -121,3 +123,57 @@ def test_normalisasi_periode_tagihan() -> None:
     assert bool(hasil.loc[5, "_gagal_parse_periode_tagihan"]) is True
     assert pd.isna(hasil.loc[6, "periode_tagihan"])
     assert bool(hasil.loc[6, "_gagal_parse_periode_tagihan"]) is False
+
+
+def test_terapkan_kamus_nilai_dan_fallback() -> None:
+    """Memastikan sinonim dipetakan, nilai tak dikenal tidak ditebak kecuali kategori_penyebab."""
+    df = pd.DataFrame([
+        {
+            "id_tiket": "TKT-1",
+            "status_tiket": "Selesai",
+            "kategori_penyebab": "putus fo",
+            "status_pelanggan": "active",
+            "layanan": "home",
+        },
+        {
+            "id_tiket": "TKT-2",
+            "status_tiket": "Tertunda",
+            "kategori_penyebab": "bencana alam",
+            "status_pelanggan": None,
+            "layanan": "VIP",
+        },
+    ])
+    hasil = terapkan_kamus_nilai(df)
+
+    assert hasil.loc[0, "status_tiket"] == "Closed"
+    assert hasil.loc[0, "kategori_penyebab"] == "FO Cut"
+    assert hasil.loc[0, "status_pelanggan"] == "Aktif"
+    assert hasil.loc[0, "layanan"] == "Broadband"
+
+    assert hasil.loc[1, "status_tiket"] == "Tertunda"
+    assert hasil.loc[1, "kategori_penyebab"] == "Lainnya"
+    assert pd.isna(hasil.loc[1, "status_pelanggan"])
+    assert hasil.loc[1, "layanan"] == "VIP"
+
+
+def test_clean_dataframe_lengkap() -> None:
+    """Memastikan clean_dataframe merangkai semua langkah pembersihan tanpa mengubah input."""
+    df = pd.DataFrame([{
+        "id_pelanggan": " nx-1001 ",
+        "nama_pelanggan": "Budi\n",
+        "status_pelanggan": "aktif",
+        "wilayah": " semarang",
+        "layanan": "dedicated",
+        "biaya_langganan": "Rp 2.500.000",
+        "tanggal_aktivasi": "03/04/2026",
+    }])
+    asli = df.copy()
+    hasil = clean_dataframe(df)
+
+    pd.testing.assert_frame_equal(df, asli)
+    assert hasil.loc[0, "id_pelanggan"] == "NX-1001"
+    assert hasil.loc[0, "status_pelanggan"] == "Aktif"
+    assert hasil.loc[0, "wilayah"] == "Semarang"
+    assert hasil.loc[0, "layanan"] == "Dedicated Corporate"
+    assert hasil.loc[0, "biaya_langganan"] == 2500000.0
+    assert hasil.loc[0, "tanggal_aktivasi"] == pd.Timestamp(2026, 4, 3)
