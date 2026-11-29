@@ -182,8 +182,107 @@ def _verifikasi_data_bersih(
     assert open_or_prog["waktu_selesai"].isna().all()
 
 
+def pecah_master_pelanggan(df_pelanggan: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Memecah Master Pelanggan bersih menjadi area (300) dan tambahan awal (17).
+
+    Input:
+        df_pelanggan: DataFrame 317 pelanggan bersih.
+    Output:
+        Tuple (df_area, df_tambahan_awal) sebagai salinan independen.
+    """
+    nomor = df_pelanggan["id_pelanggan"].str.removeprefix("NX-").astype(int)
+    df_area = df_pelanggan[nomor <= 1300].copy().reset_index(drop=True)
+    df_tambahan = df_pelanggan[nomor > 1300].copy().reset_index(drop=True)
+    return df_area, df_tambahan
+
+
+def tanam_error_master_val01(
+    df_area: pd.DataFrame,
+    catatan_error: list[tuple[str, str, str]],
+) -> pd.DataFrame:
+    """Menanam error VAL-01 (wilayah kosong) pada NX-1050..NX-1053 (4 baris)."""
+    hasil = df_area.copy()
+    hasil["wilayah"] = hasil["wilayah"].astype(object)
+    target_ids = [f"NX-{n}" for n in range(1050, 1054)]
+    hasil.loc[hasil["id_pelanggan"].isin(target_ids), "wilayah"] = None
+
+    for id_pel in target_ids:
+        catatan_error.append(("pelanggan", id_pel, "VAL-01"))
+    print(f"[Master 4a] VAL-01 (wilayah kosong): {len(target_ids)} baris ditanam")
+    return hasil
+
+
+def tanam_error_master_val04(
+    df_area: pd.DataFrame,
+    catatan_error: list[tuple[str, str, str]],
+) -> pd.DataFrame:
+    """Menanam error VAL-04 (biaya <= 0 dan tanggal tidak valid) pada NX-1060..NX-1062 (3 baris)."""
+    hasil = df_area.copy()
+    hasil["tanggal_aktivasi"] = hasil["tanggal_aktivasi"].astype(object)
+
+    hasil.loc[hasil["id_pelanggan"] == "NX-1060", "biaya_langganan"] = 0
+    hasil.loc[hasil["id_pelanggan"] == "NX-1061", "biaya_langganan"] = -150000
+    hasil.loc[hasil["id_pelanggan"] == "NX-1062", "tanggal_aktivasi"] = "31/02/2026"
+
+    for id_pel in ("NX-1060", "NX-1061", "NX-1062"):
+        catatan_error.append(("pelanggan", id_pel, "VAL-04"))
+    print("[Master 4a] VAL-04 (biaya/tanggal tidak valid): 3 baris ditanam")
+    return hasil
+
+
+def tanam_error_master_multi(
+    df_area: pd.DataFrame,
+    catatan_error: list[tuple[str, str, str]],
+) -> pd.DataFrame:
+    """Menanam multi-error VAL-01 + VAL-04 pada NX-1070 (1 baris)."""
+    hasil = df_area.copy()
+    hasil["wilayah"] = hasil["wilayah"].astype(object)
+    mask = hasil["id_pelanggan"] == "NX-1070"
+    hasil.loc[mask, "wilayah"] = None
+    hasil.loc[mask, "biaya_langganan"] = 0
+
+    catatan_error.append(("pelanggan", "NX-1070", "VAL-01"))
+    catatan_error.append(("pelanggan", "NX-1070", "VAL-04"))
+    print("[Master 4a] Multi-error VAL-01+VAL-04 (NX-1070): 1 baris ditanam")
+    return hasil
+
+
+def tanam_error_master_val02(
+    df_area: pd.DataFrame,
+    df_tambahan: pd.DataFrame,
+    catatan_error: list[tuple[str, str, str]],
+) -> pd.DataFrame:
+    """Menambahkan 3 duplikat lintas file (NX-1010, NX-1020, NX-1030) ke pelanggan_tambahan."""
+    duplikat_ids = ["NX-1010", "NX-1020", "NX-1030"]
+    baris_duplikat = df_area[df_area["id_pelanggan"].isin(duplikat_ids)].copy()
+    hasil_tambahan = pd.concat([df_tambahan, baris_duplikat], ignore_index=True)
+
+    for id_pel in duplikat_ids:
+        catatan_error.append(("pelanggan", f"{id_pel} (area)", "VAL-02"))
+        catatan_error.append(("pelanggan", f"{id_pel} (tambahan)", "VAL-02"))
+    print(f"[Master 4a] VAL-02 (duplikat lintas file): {len(duplikat_ids) * 2} baris terdampak (3 ditambah)")
+    return hasil_tambahan
+
+
+def tanam_error_master_val05(
+    df_billing: pd.DataFrame,
+    catatan_error: list[tuple[str, str, str]],
+) -> pd.DataFrame:
+    """Menghapus tagihan 10/2026 untuk NX-1100..NX-1111 (12 pelanggan) agar memicu VAL-05."""
+    target_ids = [f"NX-{n}" for n in range(1100, 1112)]
+    mask_hapus = (df_billing["periode_tagihan"] == "10/2026") & (
+        df_billing["id_pelanggan"].isin(target_ids)
+    )
+    hasil_billing = df_billing.loc[~mask_hapus].copy().reset_index(drop=True)
+
+    for id_pel in target_ids:
+        catatan_error.append(("pelanggan", id_pel, "VAL-05"))
+    print(f"[Master 4a] VAL-05 (hapus tagihan 10/2026): {len(target_ids)} pelanggan ditanam")
+    return hasil_billing
+
+
 def main() -> None:
-    """Menjalankan generator data bersih di memori dan mencetak ringkasannya."""
+    """Menjalankan generator sampai tahap 4a (penanaman error Master) di memori."""
     rng = random.Random(42)
 
     df_pelanggan = buat_pelanggan_bersih(rng)
@@ -192,21 +291,29 @@ def main() -> None:
 
     _verifikasi_data_bersih(df_pelanggan, df_billing, df_gangguan)
 
-    print("=== 5 Baris Pertama Pelanggan ===")
-    print(df_pelanggan.head(5).to_string(index=False))
-    print("\n=== Distribusi Wilayah ===")
-    print(df_pelanggan["wilayah"].value_counts().to_string())
-    print("\n=== Distribusi Layanan ===")
-    print(df_pelanggan["layanan"].value_counts().to_string())
+    catatan_error: list[tuple[str, str, str]] = []
+    df_area, df_tambahan = pecah_master_pelanggan(df_pelanggan)
+    df_area = tanam_error_master_val01(df_area, catatan_error)
+    df_area = tanam_error_master_val04(df_area, catatan_error)
+    df_area = tanam_error_master_multi(df_area, catatan_error)
+    df_tambahan = tanam_error_master_val02(df_area, df_tambahan, catatan_error)
+    df_billing = tanam_error_master_val05(df_billing, catatan_error)
 
-    print("\n=== Ringkasan Hitungan ===")
-    print(f"Pelanggan unik     : {df_pelanggan['id_pelanggan'].nunique()}")
-    print(f"Pelanggan Aktif    : {(df_pelanggan['status_pelanggan'] == 'Aktif').sum()}")
-    print(f"Tagihan 09/2026    : {(df_billing['periode_tagihan'] == '09/2026').sum()}")
-    print(f"Tagihan 10/2026    : {(df_billing['periode_tagihan'] == '10/2026').sum()}")
-    print(f"Tiket unik         : {df_gangguan['id_tiket'].nunique()}")
-    print(f"Tiket NX-9999      : {(df_gangguan['id_pelanggan'] == 'NX-9999').sum()}")
-    print("Status tiket:\n" + df_gangguan["status_tiket"].value_counts().to_string())
+    hitungan_master = pd.Series(
+        [kode for ent, _, kode in catatan_error if ent == "pelanggan"]
+    ).value_counts().to_dict()
+
+    assert len(df_area) == 300, f"Harusnya 300 baris area, dapat {len(df_area)}"
+    assert len(df_tambahan) == 20, f"Harusnya 20 baris tambahan, dapat {len(df_tambahan)}"
+    assert int((df_billing["periode_tagihan"] == "10/2026").sum()) == 285
+    assert hitungan_master == {"VAL-01": 5, "VAL-02": 6, "VAL-04": 4, "VAL-05": 12}, hitungan_master
+
+    print("\n=== Ringkasan Master 4a ===")
+    print(f"Total baris pelanggan_area     : {len(df_area)}")
+    print(f"Total baris pelanggan_tambahan : {len(df_tambahan)}")
+    print("Hitungan catatan_error Master  :")
+    for kode in ("VAL-01", "VAL-02", "VAL-04", "VAL-05"):
+        print(f"  {kode}: {hitungan_master.get(kode, 0)}")
 
 
 if __name__ == "__main__":
