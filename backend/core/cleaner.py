@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from backend.core.config import FORMAT_TANGGAL_EKSPLISIT
+from backend.core.config import FORMAT_PERIODE_EKSPLISIT, FORMAT_TANGGAL_EKSPLISIT
 
 _RE_TAK_TERLIHAT = re.compile(r"[\n\t\r]+")
 _RE_PREFIX_RP = re.compile(r"^rp\.?\s*", re.IGNORECASE)
@@ -165,4 +165,45 @@ def normalisasi_tanggal(
         hasil[f"_gagal_parse_{kolom}"] = pd.Series(
             [p[1] for p in pasangan], index=hasil.index, dtype="bool"
         )
+    return hasil
+
+
+def _konversi_satu_periode(nilai: Any) -> tuple[str | None, bool]:
+    """Mengonversi satu nilai periode_tagihan menjadi ('YYYY-MM' atau None, gagal_parse)."""
+    if nilai is None or pd.isna(nilai):
+        return None, False
+    if isinstance(nilai, (pd.Timestamp, datetime, date)):
+        return f"{nilai.year:04d}-{nilai.month:02d}", False
+
+    teks = _RE_TAK_TERLIHAT.sub(" ", str(nilai)).strip()
+    if not teks:
+        return None, False
+
+    for fmt in FORMAT_PERIODE_EKSPLISIT + FORMAT_TANGGAL_EKSPLISIT:
+        try:
+            dt = datetime.strptime(teks, fmt)
+            return f"{dt.year:04d}-{dt.month:02d}", False
+        except ValueError:
+            continue
+
+    return None, True
+
+
+def normalisasi_periode_tagihan(df: pd.DataFrame) -> pd.DataFrame:
+    """Menormalisasi kolom `periode_tagihan` ke format string 'YYYY-MM' pada salinan DataFrame.
+
+    Input:
+        df: DataFrame yang memiliki kolom `periode_tagihan`.
+    Output:
+        Salinan DataFrame dengan `periode_tagihan` berformat 'YYYY-MM' dan penanda `_gagal_parse_periode_tagihan`.
+    """
+    hasil = df.copy()
+    if "periode_tagihan" not in hasil.columns:
+        return hasil
+
+    pasangan = hasil["periode_tagihan"].map(_konversi_satu_periode)
+    hasil["periode_tagihan"] = pd.Series([p[0] for p in pasangan], index=hasil.index, dtype=object)
+    hasil["_gagal_parse_periode_tagihan"] = pd.Series(
+        [p[1] for p in pasangan], index=hasil.index, dtype="bool"
+    )
     return hasil

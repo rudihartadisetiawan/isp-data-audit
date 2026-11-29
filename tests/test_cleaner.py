@@ -8,6 +8,7 @@ import pandas as pd
 
 from backend.core.cleaner import (
     normalisasi_angka,
+    normalisasi_periode_tagihan,
     normalisasi_tanggal,
     normalisasi_teks_dan_kunci,
 )
@@ -95,3 +96,28 @@ def test_normalisasi_tanggal_eksplisit_dan_nat() -> None:
     assert bool(hasil.loc[5, "_gagal_parse_waktu_lapor"]) is True
     assert pd.isna(hasil.loc[6, "waktu_lapor"])
     assert bool(hasil.loc[6, "_gagal_parse_waktu_lapor"]) is False
+
+
+def test_normalisasi_periode_tagihan() -> None:
+    """Memastikan format MM/YYYY, MM-YYYY, YYYY-MM, tanggal lengkap, dan error 13/2026."""
+    df = pd.DataFrame([
+        {"periode_tagihan": "10/2026"},
+        {"periode_tagihan": "10-2026"},
+        {"periode_tagihan": "2026-10"},
+        {"periode_tagihan": "01/09/2026"},
+        {"periode_tagihan": "13/2026"},
+        {"periode_tagihan": "bulan lalu"},
+        {"periode_tagihan": None},
+    ])
+    hasil = normalisasi_periode_tagihan(df)
+
+    assert hasil.loc[0, "periode_tagihan"] == "2026-10"
+    assert hasil.loc[1, "periode_tagihan"] == "2026-10"
+    assert hasil.loc[2, "periode_tagihan"] == "2026-10"
+    assert hasil.loc[3, "periode_tagihan"] == "2026-09"
+    assert pd.isna(hasil.loc[4, "periode_tagihan"])
+    assert bool(hasil.loc[4, "_gagal_parse_periode_tagihan"]) is True
+    assert pd.isna(hasil.loc[5, "periode_tagihan"])
+    assert bool(hasil.loc[5, "_gagal_parse_periode_tagihan"]) is True
+    assert pd.isna(hasil.loc[6, "periode_tagihan"])
+    assert bool(hasil.loc[6, "_gagal_parse_periode_tagihan"]) is False

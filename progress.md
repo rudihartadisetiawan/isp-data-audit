@@ -94,3 +94,9 @@ Format entri:
 - Hasil tes: `pytest -q` → `9 passed in ...`.
 - Keputusan penting: Memakai `FORMAT_TANGGAL_EKSPLISIT` secara berurutan (bukan `dayfirst=True`) agar `"03/04/2026"` dan string ISO sama-sama terbaca konsisten.
 - Berikutnya: M2 Langkah 2d — normalisasi `periode_tagihan` ke `YYYY-MM`.
+
+## 2026-11-30 — M2: Normalisasi periode tagihan (cleaner.py 2d)
+- Dikerjakan: Menambahkan `normalisasi_periode_tagihan` di `backend/core/cleaner.py` dan tes di `tests/test_cleaner.py`.
+- Hasil tes: `pytest -q` → `10 passed in ...`.
+- Keputusan penting: Menerima `MM/YYYY`, `MM-YYYY`, `YYYY-MM`, dan tanggal lengkap menjadi `YYYY-MM`, serta memisahkan gagal-parse (`13/2026`, `bulan lalu`) dari sel kosong.
+- Berikutnya: M2 Langkah 2e & 2f — penerapan `KAMUS_NILAI` dan fungsi orkestrasi `clean_dataframe`.
