@@ -506,8 +506,12 @@ def test_halaman_utama() -> None:
     assert respons.headers["content-type"].startswith("text/html")
     assert "<title>Nexa Data Audit</title>" in respons.text
     assert 'href="/docs"' in respons.text
+    assert 'href="/static/styles.css"' in respons.text
+    assert "DD/MM/YYYY" in respons.text
     assert "https://" not in respons.text
     assert "http://" not in respons.text
+    assert client.get("/static/styles.css").status_code == 200
+    assert client.get("/static/app.js").status_code == 200
 
 
 def test_alur_penuh_dan_ekspor_sesi_lama(tmp_path: Path, monkeypatch: object) -> None:

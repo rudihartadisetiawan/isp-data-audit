@@ -11,6 +11,7 @@ from typing import Any
 import pandas as pd
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
 
 from backend.core.analyzer import hitung_kpi
 from backend.core.cleaner import clean_dataframe
@@ -43,10 +44,10 @@ from backend.schemas import (
     RiwayatItem,
 )
 
-app = FastAPI(title="Nexa Data Audit", version="1.0.0")
 STORAGE_BASE = Path("storage")
 DB_PATH = STORAGE_BASE / "audit.db"
 SAMPLE_DIR = Path(__file__).resolve().parents[1] / "sample_data"
+FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
 BATAS_KARANTINA_RESPON = 500
 URUTAN_ENTITAS = ("pelanggan", "gangguan", "billing")
 SAMPLE_FILES = (
@@ -55,6 +56,9 @@ SAMPLE_FILES = (
     "log_gangguan_noc.csv",
     "rekap_billing.xlsx",
 )
+
+app = FastAPI(title="Nexa Data Audit", version="1.0.0")
+app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
 
 
 def _periode_tersedia(datasets: dict[str, pd.DataFrame]) -> list[str]:
@@ -627,36 +631,20 @@ def riwayat_audit() -> list[RiwayatItem]:
 
 @app.get("/", response_class=HTMLResponse)
 def halaman_utama() -> HTMLResponse:
-    """Menampilkan halaman utama minimal dan tautan dokumentasi API."""
+    """Menampilkan halaman utama frontend bila tersedia."""
+    index = FRONTEND_DIR / "index.html"
+    if index.is_file():
+        return HTMLResponse(index.read_text(encoding="utf-8"))
     return HTMLResponse(
         """<!doctype html>
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nexa Data Audit</title>
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 3rem auto; max-width: 46rem; padding: 0 1rem; }
-    h1 { font-size: 2rem; }
-    li { margin-bottom: 0.4rem; }
-    a { color: #1d4ed8; }
-  </style>
 </head>
 <body>
   <h1>Nexa Data Audit</h1>
-  <p>API audit data ISP berjalan di mesin lokal.</p>
   <p><a href="/docs">Buka dokumentasi API interaktif</a></p>
-  <h2>Endpoint tersedia</h2>
-  <ul>
-    <li><code>POST /api/audit/preflight</code> — periksa struktur berkas</li>
-    <li><code>POST /api/audit/process</code> — jalankan audit dari unggahan</li>
-    <li><code>POST /api/audit/sample</code> — jalankan audit pada data contoh</li>
-    <li><code>GET /api/audit/&#123;session_id&#125;/kpi</code> — lihat KPI dan grafik</li>
-    <li><code>GET /api/audit/&#123;session_id&#125;/export-invalid</code> — unduh data perlu revisi</li>
-    <li><code>GET /api/audit/&#123;session_id&#125;/export-report</code> — unduh laporan operasional</li>
-    <li><code>GET /api/template/download</code> — unduh template Excel</li>
-    <li><code>GET /api/history</code> — lihat riwayat audit</li>
-  </ul>
 </body>
 </html>"""
     )

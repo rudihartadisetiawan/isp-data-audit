@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Audit data operasional ISP: periksa berkas, bersihkan data, dan hasilkan laporan KPI.">
+  <title>Nexa Data Audit</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="lewati" href="#konten">Lewati ke isi</a>
+
+  <header class="kepala">
+    <div class="bungkus kepala-dalam">
+      <div>
+        <p class="mata">Nexa Data Audit</p>
+        <h1>Audit data operasional ISP</h1>
+        <p class="sub">Periksa berkas, pisahkan baris bermasalah, lalu dapatkan angka yang siap dipakai.</p>
+      </div>
+      <a class="tautan-dok" href="/docs">Dokumentasi API</a>
+    </div>
+  </header>
+
+  <main id="konten" class="bungkus">
+    <section class="panel" aria-labelledby="judul-unggah">
+      <h2 id="judul-unggah">1. Unggah data</h2>
+      <p class="petunjuk">Pilih satu atau beberapa berkas Excel atau CSV. File asli tidak akan diubah.</p>
+
+      <div class="area-unggah">
+        <input id="file-input" type="file" multiple accept=".xlsx,.csv" aria-label="Pilih berkas Excel atau CSV">
+        <p class="catatan-tanggal">Tanggal dibaca sebagai Hari/Bulan/Tahun (DD/MM/YYYY).</p>
+      </div>
+
+      <div class="baris-tombol">
+        <button id="btn-preflight" class="tombol utama" type="button">Periksa struktur berkas</button>
+        <button id="btn-sample" class="tombol" type="button">Muat Data Sampel ISP</button>
+        <button id="btn-template" class="tombol" type="button">Unduh Template Excel</button>
+      </div>
+
+      <p id="status-pesan" class="status" role="status" aria-live="polite">Siap memeriksa data.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="judul-preflight">
+      <h2 id="judul-preflight">2. Hasil pemeriksaan berkas</h2>
+      <div id="preflight-result" class="tempat-kosong">Belum ada berkas yang diperiksa.</div>
+      <div class="baris-form">
+        <label for="periode-select">Periode Tagihan yang Diperiksa</label>
+        <select id="periode-select" disabled>
+          <option value="">Pilih periode setelah pemeriksaan</option>
+        </select>
+      </div>
+      <button id="btn-process" class="tombol utama" type="button" disabled>Jalankan Audit Penuh</button>
+    </section>
+
+    <section class="panel" aria-labelledby="judul-kpi">
+      <h2 id="judul-kpi">3. Ringkasan audit</h2>
+      <div id="kpi-cards" class="kotak-kpi">
+        <article class="kartu-kpi" data-kpi="n_total">
+          <h3>Total Tiket <span class="tip" tabindex="0" role="note" title="Jumlah seluruh tiket gangguan yang masuk pada periode ini.">(?)</span></h3>
+          <p class="nilai">—</p>
+          <p class="keterangan">Menunggu audit.</p>
+        </article>
+        <article class="kartu-kpi" data-kpi="n_closed">
+          <h3>Selesai <span class="tip" tabindex="0" role="note" title="Tiket yang sudah memiliki waktu selesai dan ikut dihitung MTTR serta SLA.">(?)</span></h3>
+          <p class="nilai">—</p>
+          <p class="keterangan">Menunggu audit.</p>
+        </article>
+        <article class="kartu-kpi" data-kpi="n_open">
+          <h3>Masih Terbuka <span class="tip" tabindex="0" role="note" title="Tiket yang belum memiliki waktu selesai, tidak ikut dihitung MTTR dan SLA.">(?)</span></h3>
+          <p class="nilai">—</p>
+          <p class="keterangan">Menunggu audit.</p>
+        </article>
+        <article class="kartu-kpi" data-kpi="mttr_jam">
+          <h3>MTTR <span class="tip" tabindex="0" role="note" title="Rata-rata waktu perbaikan tiket yang selesai, dalam jam.">(?)</span></h3>
+          <p class="nilai">—</p>
+          <p class="keterangan">Menunggu audit.</p>
+        </article>
+        <article class="kartu-kpi" data-kpi="sla_persen">
+          <h3>Kepatuhan SLA <span class="tip" tabindex="0" role="note" title="Persentase tiket selesai yang perbaikannya masih dalam batas waktu SLA.">(?)</span></h3>
+          <p class="nilai">—</p>
+          <p class="keterangan">Menunggu audit.</p>
+        </article>
+        <article class="kartu-kpi" data-kpi="potensi_selisih_tagihan">
+          <h3>Potensi Selisih Tagihan <span class="tip" tabindex="0" role="note" title="Estimasi selisih tagihan dari pelanggan yang tarifnya perlu diperiksa.">(?)</span></h3>
+          <p class="nilai">—</p>
+          <p class="keterangan">Menunggu audit.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="judul-revisi">
+      <h2 id="judul-revisi">4. Data Perlu Diperbaiki</h2>
+      <p id="petunjuk-revisi" class="petunjuk">Baris bermasalah dipisahkan dan tidak ikut dihitung sebagai data bersih.</p>
+      <div class="tabel-gulir">
+        <table id="tabel-revisi">
+          <thead>
+            <tr>
+              <th scope="col">Jenis Data</th>
+              <th scope="col">Aturan</th>
+              <th scope="col">Baris</th>
+              <th scope="col">Alasan</th>
+              <th scope="col">Saran Tindakan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="5">Belum ada data yang perlu diperbaiki.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="judul-unduh">
+      <h2 id="judul-unduh">6. Hasil dan riwayat</h2>
+      <div class="baris-tombol">
+        <button id="btn-grafik" class="tombol utama" type="button" disabled>Lihat Ringkasan &amp; Grafik</button>
+        <button id="btn-export-invalid" class="tombol" type="button" disabled>Unduh Data Perlu Diperbaiki</button>
+        <button id="btn-export-report" class="tombol" type="button" disabled>Unduh Laporan Operasional</button>
+        <button id="btn-history" class="tombol" type="button">Buka Riwayat Audit</button>
+      </div>
+    </section>
+  </main>
+
+  <aside id="drawer-riwayat" class="drawer" aria-labelledby="judul-riwayat" aria-hidden="true">
+    <div class="drawer-dalam">
+      <div class="drawer-kepala">
+        <h2 id="judul-riwayat">Riwayat Audit</h2>
+        <button id="tutup-riwayat" class="tombol tutup" type="button" aria-label="Tutup riwayat">Tutup</button>
+      </div>
+      <div id="daftar-riwayat" class="daftar-riwayat">Memuat riwayat...</div>
+    </div>
+  </aside>
+
+  <div id="modal-grafik" class="modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="judul-modal-grafik">
+    <div class="modal-dalam">
+      <div class="modal-kepala">
+        <div>
+          <h2 id="judul-modal-grafik">Ringkasan dan grafik</h2>
+          <p id="sumber-grafik" class="petunjuk">Menampilkan hasil audit terakhir.</p>
+        </div>
+        <button id="tutup-grafik" class="tombol tutup" type="button" aria-label="Tutup grafik">Tutup</button>
+      </div>
+      <div class="baris-form">
+        <label for="filter-wilayah">Wilayah</label>
+        <select id="filter-wilayah" disabled>
+          <option value="">Semua wilayah</option>
+        </select>
+        <label for="filter-layanan">Layanan</label>
+        <select id="filter-layanan" disabled>
+          <option value="">Semua layanan</option>
+        </select>
+      </div>
+      <div class="kotak-grafik">
+        <div id="grafik-tren" class="grafik"><p>Tren harian akan tampil setelah audit.</p></div>
+        <div id="grafik-penyebab" class="grafik"><p>Penyebab gangguan akan tampil setelah audit.</p></div>
+        <div id="grafik-wilayah" class="grafik"><p>MTTR per wilayah akan tampil setelah audit.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/vendor/chart.umd.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

@@ -312,3 +312,69 @@ Format entri:
 - Cek Paham M5 dijawab pemilik: file disalin aman, kolom dicek, baris bermasalah dipisahkan, KPI dihitung dari data bersih, dan hasil dicatat ke buku riwayat untuk diunduh ulang.
 - Keputusan penting: Jawaban pemilik sudah tepat; penegasan tambahan: unggahan memakai nama UUID, ringkasan masuk SQLite, artefak CSV/JSON disimpan di folder sesi, dan ekspor lama dibaca dari berkas tersebut.
 - Berikutnya: Tunggu pernyataan pemilik untuk lanjut ke M6. Belum ada kode M6 yang dikerjakan.
+
+## 2026-11-30 — M6.1: Kerangka halaman
+- Dikerjakan: Membuat `frontend/index.html`, `frontend/styles.css`, dan kerangka `frontend/app.js`. Halaman memuat area unggah dengan catatan *"Tanggal dibaca sebagai Hari/Bulan/Tahun (DD/MM/YYYY)."*, panel pre-flight, kartu KPI, tabel perbaikan, filter/grafik, unduhan, dan drawer riwayat. Mengubah `GET /` di `backend/main.py` untuk menyajikan `frontend/index.html` bila ada, serta memasang `/static` untuk CSS/JS lokal.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `114 passed, 1 warning in 11.67s`. `copy-lint` → `0 FAIL, 0 WARN`. Screenshot 1440 px tersimpan di `C:\Users\rdzzz\AppData\Local\Temp\opencode\m6-step1-1440.png`; saya belum bisa membaca gambar karena model tidak menerima input gambar.
+- Keputusan penting: Pemilik menyetujui perubahan `GET /` dan CSS manual tanpa Tailwind CLI; kontrak API tidak berubah. `check.mjs` dari skill frontend gagal dengan `TypeError: r.sections is not iterable` karena halaman ini bukan memakai struktur kit pemasaran; ini bukan kegagalan aplikasi.
+- Berikutnya: M6.2 — unggah berkas dan menampilkan hasil Pre-Flight Check (centang hijau, peringatan kuning/merah, dropdown periode).
+
+## 2026-11-30 — M6.2: Unggah dan Pre-Flight Check
+- Dikerjakan: Mengisi `frontend/app.js` dengan pengiriman berkas ke `/api/audit/preflight`, tabel hasil per file/sheet dengan penanda hijau/kuning/merah, daftar catatan, dropdown periode tagihan, pengaktifan tombol audit, dan pesan status berbahasa Indonesia. Menambah gaya status dan penanda di `frontend/styles.css`.
+- Hasil tes: `node --check frontend/app.js` lulus; `.\.venv\Scripts\python.exe -m pytest -q` → `114 passed, 1 warning in 11.79s`. Uji browser otomatis dengan Chrome/CDP pada empat berkas sampel: 4 baris tabel pre-flight, tombol audit aktif, periode terpilih `2026-10`, status "Struktur berkas siap...". Screenshot: `C:\Users\rdzzz\AppData\Local\Temp\opencode\m6-step2-preflight.png`.
+- Keputusan penting: Validasi ekstensi/ukuran tetap menjadi tanggung jawab API agar aturan tidak diduplikasi di frontend; teks pengguna memakai "Ada", "Hilang", "Jenis data belum dikenali", bukan istilah teknis.
+- Berikutnya: M6.3 — tombol "Muat Data Sampel ISP" dan "Unduh Template Excel".
+
+## 2026-11-30 — M6.3: Data sampel dan template
+- Dikerjakan: Menambah `terapkanHasilAudit`, `pilihPeriode`, `jalankanAuditUnggahan`, `jalankanSample`, dan `unduhTemplate` di `frontend/app.js`. Tombol "Muat Data Sampel ISP" memanggil `/api/audit/sample`, tombol "Jalankan Audit Penuh" memanggil `/api/audit/process`, dan tombol template mengunduh blob lokal dari `/api/template/download`.
+- Hasil tes: `node --check frontend/app.js` lulus; `.\.venv\Scripts\python.exe -m pytest -q` → `114 passed, 1 warning in 12.76s`. Uji browser otomatis: status "Audit selesai. 1441 baris valid dan 63 baris perlu diperbaiki.", dua tombol ekspor aktif, periode `2026-10`, dan status "Template Excel diunduh.". Screenshot: `C:\Users\rdzzz\AppData\Local\Temp\opencode\m6-step3-sample.png`.
+- Keputusan penting: Fungsi `terapkanHasilAudit` disiapkan untuk memanggil perender KPI/tabel/filter/grafik pada langkah berikutnya bila sudah tersedia; dropdown periode kini menambah opsi bila hasil sample datang tanpa pre-flight.
+- Berikutnya: M6.4 — kartu KPI dengan tooltip `(?)` pada setiap indikator.
+
+## 2026-11-30 — M6.4: Kartu KPI
+- Dikerjakan: Menambah atribut `data-kpi` dan tooltip `(?)` pada enam kartu di `frontend/index.html`, gaya tooltip di `frontend/styles.css`, serta `tampilkanKpi`, `formatBilangan`, `formatDesimal`, `formatRupiah`, dan `keteranganKpi` di `frontend/app.js`.
+- Hasil tes: `node --check frontend/app.js` lulus; `.\.venv\Scripts\python.exe -m pytest -q` → `114 passed, 1 warning in 14.72s`. Uji browser otomatis pada data sampel: `574`, `481`, `93`, `5,28 jam`, `36,59%`, `Rp12.800.000`; status SLA "Belum Memenuhi SLA"; semua kartu memiliki tooltip. Screenshot: `C:\Users\rdzzz\AppData\Local\Temp\opencode\m6-step4-kpi.png`.
+- Keputusan penting: Keterangan kartu memakai istilah pengguna ("perlu diperiksa", "tidak ikut dihitung") dan tidak menaruh angka target SLA di frontend.
+- Berikutnya: M6.5 — tabel "Data Perlu Diperbaiki" dari daftar karantina.
+
+## 2026-11-30 — M6.5: Tabel Data Perlu Diperbaiki
+- Dikerjakan: Menambah `id="petunjuk-revisi"` di `frontend/index.html`, gaya baris tabel di `frontend/styles.css`, serta `tampilkanKarantina`, `penandaBaris`, dan `LABEL_ENTITAS` di `frontend/app.js`. Tabel kini menampilkan jenis data, kode aturan, penanda baris, alasan, dan saran perbaikan tanpa `innerHTML`.
+- Hasil tes: `node --check frontend/app.js` lulus; `.\.venv\Scripts\python.exe -m pytest -q` → `114 passed, 1 warning in 11.12s`. Uji browser otomatis pada data sampel: 63 baris tabel tampil, petunjuk "Total 63 baris", contoh `Pelanggan | VAL-02 | NX-1010 | ID/kunci tercatat ganda...`. Screenshot: `C:\Users\rdzzz\AppData\Local\Temp\opencode\m6-step5-revisi.png`.
+- Keputusan penting: `penandaBaris` mengambil `id_tiket`, lalu `id_pelanggan`, lalu `periode_tagihan`/`nominal_tagihan`; teks saran ditampilkan apa adanya dari backend sehingga tidak ada duplikasi kamus pesan di frontend.
+- Berikutnya: M6.6 — filter wilayah/layanan dan maksimal tiga grafik.
+
+## 2026-11-30 — M6.6: Filter dan grafik
+- Dikerjakan: Menaruh Chart.js lokal di `frontend/vendor/chart.umd.min.js` dan memuatnya sebelum `app.js`. Menambah `isiFilter`, `terapkanFilter`, `muatGrafik`, dan `siapkanGrafik` di `frontend/app.js`. Filter wilayah/layanan memanggil `/api/audit/{session_id}/kpi`, lalu kartu KPI dan tiga grafik diperbarui tanpa mengubah kontrak API.
+- Hasil tes: `node --check frontend/app.js` lulus; `.\.venv\Scripts\python.exe -m pytest -q` → `114 passed, 1 warning in 11.26s`. Uji browser otomatis: `typeof Chart === "function"`, tiga kanvas tampil, lima pilihan wilayah, tiga pilihan layanan, KPI awal sesuai sampel; setelah filter Semarang, total berubah ke `142` dan status "Filter diterapkan: Semarang, semua layanan.". Screenshot: `C:\Users\rdzzz\AppData\Local\Temp\opencode\m6-step6-grafik.png`.
+- Keputusan penting: Chart.js diunduh sekali saat pengembangan menjadi berkas lokal, sehingga aplikasi tidak memakai CDN pada runtime; filter hanya mengubah KPI/grafik, bukan tabel karantina.
+- Berikutnya: M6.7 — tombol unduh hasil dan drawer Riwayat Audit.
+
+## 2026-11-30 — M6.7: Unduh hasil dan riwayat
+- Dikerjakan: Menambah `unduhBerkas`, `eksporHasil`, `bukaRiwayat`, `tutupRiwayat`, `muatRiwayat`, dan `bukaSesi` di `frontend/app.js`. Tombol ekspor memanggil endpoint berbasis `session_id`; drawer riwayat memuat `/api/history` dan tombol "Lihat KPI" memuat ulang KPI/grafik sesi terpilih. `unduhTemplate` kini memakai helper unduh yang sama. Menambah gaya kartu riwayat di `frontend/styles.css`.
+- Hasil tes: `node --check frontend/app.js` lulus; `.\.venv\Scripts\python.exe -m pytest -q` → `114 passed, 1 warning in 11.10s`. Uji browser otomatis: drawer terbuka dengan 8 riwayat, sesi `2026-10` dimuat dengan total `574`, dua tombol ekspor menghasilkan status "Berkas hasil audit diunduh.". Screenshot: `C:\Users\rdzzz\AppData\Local\Temp\opencode\m6-step7-riwayat.png`.
+- Keputusan penting: Ekspor laporan mengikuti filter wilayah/layanan aktif; riwayat hanya memuat ulang KPI/grafik karena API tidak menyediakan endpoint hasil lengkap per sesi.
+- Berikutnya: M6.8 — uji alur penuh offline, cek aset lokal/keamanan, progress.md, dan Cek Paham M6.
+
+## 2026-11-30 — M6.8: Uji alur penuh dan penutup M6
+- Dikerjakan: Uji alur lengkap di Chrome dengan DNS eksternal diblokir (`--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1`): unggah 4 berkas sampel → pre-flight → audit penuh → filter Semarang → dua ekspor → riwayat. Memeriksa aset lokal, tidak ada URL CDN di `index.html`/`app.js`/`styles.css` (tiga tautan `https` hanya komentar di dalam `chart.umd.min.js`), tidak ada modul jaringan keluar di `backend/`, dan `.gitignore` masih menutup `storage/` serta `.env`.
+- Hasil tes: `node --check frontend/app.js` lulus; `.\.venv\Scripts\python.exe -m pytest -q` → `114 passed, 1 warning in 10.96s`; `git diff --check` hanya memberi peringatan konversi LF→CRLF, bukan error. Uji browser: pre-flight 4 baris, KPI `574 / 481 / 93 / 5,28 jam / 36,59% / Rp12.800.000`, 63 baris revisi, 3 grafik, filter Semarang `142`, dua ekspor berhasil, riwayat 12 sesi. Screenshot: `C:\Users\rdzzz\AppData\Local\Temp\opencode\m6-step8-final.png`.
+- Keputusan penting: Seluruh aset frontend kini lokal; halaman tetap berfungsi meskipun DNS eksternal gagal. Belum ada commit/push sesuai aturan Mode Belajar.
+- Berikutnya: Menunggu jawaban Cek Paham M6 dari pemilik: "Dari mana asal angka di setiap kartu KPI?"
+
+## 2026-11-30 — M6: Filter dan grafik dipindah ke modal
+- Dikerjakan: Menghapus bagian "Filter dan grafik" dari halaman utama, menambah tombol "Lihat Ringkasan & Grafik", serta modal `#modal-grafik` berisi filter, tiga grafik, label sumber, dan tombol tutup di `frontend/index.html`. Menambah `bukaGrafik` dan `tutupGrafik` di `frontend/app.js`, gaya modal di `frontend/styles.css`, klik luar modal untuk menutup, dan `Esc` untuk menutup riwayat sekaligus grafik.
+- Hasil tes: `node --check frontend/app.js` lulus; `.\.venv\Scripts\python.exe -m pytest -q` → `114 passed, 1 warning in 15.80s`. Uji browser otomatis: tombol modal membuka 3 grafik dengan label "Menampilkan hasil audit terakhir: periode 2026-10."; filter Semarang tetap mengubah total ke `142`; dua ekspor berhasil; tombol "Lihat KPI" di riwayat menutup drawer dan otomatis membuka modal dengan label "Menampilkan hasil riwayat: periode 2026-10.". Screenshot: `C:\Users\rdzzz\AppData\Local\Temp\opencode\m6-modal-grafik.png`.
+- Keputusan penting: Perubahan ini hanya frontend dan tidak mengubah kontrak API. Halaman utama kini lebih fokus untuk operator (pre-flight, tabel revisi, unduhan); KPI besar masih tetap tampil di ringkasan sesuai hasil diskusi, yang dipindah hanya filter dan grafik.
+- Berikutnya: Menunggu kelanjutan diskusi/Cek Paham M6 dari pemilik.
+
+## 2026-11-30 — M6: Perbaikan drawer riwayat saat modal grafik dibuka
+- Dikerjakan: Menambah kelas `modal-terbuka` pada `<body>` ketika modal grafik dibuka dan aturan `body.modal-terbuka .drawer { display: none; }` di `frontend/styles.css`. `bukaGrafik` kini menutup riwayat lebih dulu, sedangkan `bukaRiwayat` menutup modal lebih dulu agar keduanya tidak saling menimpa.
+- Hasil tes: `node --check frontend/app.js` lulus; `.\.venv\Scripts\python.exe -m pytest -q` → `114 passed, 1 warning in 11.28s`. Uji browser otomatis: setelah "Lihat KPI" dari riwayat, `drawerTampil: false` dan modal tetap terbuka dengan 3 grafik; setelah modal ditutup, riwayat bisa dibuka kembali (`drawerTampil: true`, `modal: false`). Screenshot: `C:\Users\rdzzz\AppData\Local\Temp\opencode\m6-modal-grafik.png`.
+- Keputusan penting: Drawer disembunyikan memakai `display: none` saat modal aktif agar tidak terlihat di balik overlay transparan; bukan menghapus data riwayat.
+- Berikutnya: Menunggu arahan pemilik, termasuk jawaban Cek Paham M6 bila diskusi sudah selesai.
+
+## 2026-11-30 — M6: Riwayat tetap tampil saat modal grafik terbuka
+- Dikerjakan: Membatalkan penyembunyian drawer pada entri sebelumnya. `body.riwayat-terbuka` kini menaikkan `z-index` drawer ke `50` dan memberi `padding-right` pada modal sehingga isi modal bergeser ke kiri; `bukaGrafik` tidak lagi menutup riwayat dan `bukaSesi` tidak lagi menutup drawer setelah memilih sesi.
+- Hasil tes: `node --check frontend/app.js` lulus; `.\.venv\Scripts\python.exe -m pytest -q` → `114 passed, 1 warning in 13.51s`. Uji browser otomatis: setelah memilih sesi dari riwayat, modal terbuka dengan 3 grafik dan `drawerTampil: true`; setelah modal ditutup, riwayat masih terbuka. Screenshot: `C:\Users\rdzzz\AppData\Local\Temp\opencode\m6-modal-grafik.png`.
+- Keputusan penting: Keputusan ini menggantikan entri "Perbaikan drawer riwayat saat modal grafik dibuka" — sesuai permintaan pemilik, drawer sengaja tetap tampil agar bisa langsung mengganti sesi riwayat.
+- Berikutnya: Menunggu arahan pemilik, termasuk jawaban Cek Paham M6 bila diskusi sudah selesai.
