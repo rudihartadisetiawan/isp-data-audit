@@ -16,7 +16,7 @@ Format entri:
 - [x] M1 Fondasi & Data Sampel
 - [x] M2 Ingester & Cleaner
 - [x] M3 Validator
-- [ ] M4 Analyzer & Exporter
+- [x] M4 Analyzer & Exporter
 - [ ] M5 Backend API & Database
 - [ ] M6 Integrasi Web UI
 - [ ] M7 Dokumentasi Portofolio
@@ -232,3 +232,83 @@ Format entri:
 - Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `73 passed in 3.83s`; `KPI_COCOK_DENGAN_EXPECTED: True` dan `POTENSI_COCOK: True`.
 - Keputusan penting: KPI sampel persis: N_total 574, N_closed 481, N_open 93, MTTR 5,2779 jam, SLA 36,59%, potensi Rp 12.800.000 untuk 12 pelanggan. Berkas ekspor berada di `storage/exports/` yang diabaikan Git; `git status` tidak menampilkan berkas tersebut.
 - Berikutnya: Ajukan Cek Paham M4 — *apa beda MTTR dan SLA Compliance, dan mengapa tiket Open tidak ikut dihitung?* Tunggu jawaban pemilik sebelum menandai M4 selesai dan sebelum M5.
+
+## 2026-11-30 — M4: Cek Paham dijawab
+- Dikerjakan: Pemilik menjawab bahwa MTTR adalah rata-rata durasi perbaikan tiket selesai, SLA Compliance adalah persentase tiket selesai dalam batas ≤ 4,0 jam, dan tiket Open tidak dihitung karena belum punya `waktu_selesai` sah sehingga akan bias.
+- Hasil tes: Tidak ada perubahan kode; status tes tetap `73 passed` dari langkah sebelumnya.
+- Keputusan penting: Cek Paham M4 selesai dan M4 ditandai selesai di `Status Milestone`.
+- Berikutnya: M5 Backend API & Database, menunggu rencana langkah pertama disetujui.
+
+## 2026-11-30 — M5: database.py & riwayat SQLite
+- Dikerjakan: Membuat `backend/database.py` dengan `init_db`, `simpan_sesi`, `baca_sesi`, `baca_riwayat`, `validasi_session_id`, dan `waktu_sekarang`. Membuat `tests/test_database.py` untuk skema tabel, putar-balik JSON `file_names`, urutan terbaru, batas riwayat, offset WIB, dan penolakan session_id bukan UUID4.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `83 passed in 4.10s`.
+- Keputusan penting: Semua SELECT/INSERT memakai parameterized query; `session_id` divalidasi UUID4 sebelum query dan sebelum dipakai membentuk path. `created_at` otomatis memakai offset `+07:00` tanpa dependency baru.
+- Berikutnya: M5 Langkah 2 — penyimpanan sesi di `storage/uploads/<session_id>/` dan `storage/sessions/<session_id>/`, dengan tes.
+
+## 2026-11-30 — M5: Folder & artefak sesi
+- Dikerjakan: Menambahkan `folder_uploads`, `folder_sesi`, `siapkan_folder_sesi`, `simpan_file_unggahan`, `simpan_artefak_sesi`, `baca_artefak_sesi`, `simpan_dataframe_sesi`, dan `baca_dataframe_sesi` di `backend/database.py`. Menambah lima tes di `tests/test_database.py`.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `88 passed in 4.07s`.
+- Keputusan penting: Helper ditempatkan di `database.py` karena M5 membatasi perubahan pada tiga file backend. Nama unggahan diganti UUID, ekstensi dibatasi `.xlsx`/`.csv`, ukuran maksimal 25 MB, dan nama artefak dibersihkan dari komponen path.
+- Berikutnya: M5 Langkah 3 — endpoint satu per satu dengan TestClient dan `/docs`, mulai dari `/api/audit/preflight`.
+
+## 2026-11-30 — M5: Endpoint /api/audit/preflight
+- Dikerjakan: Membuat `backend/schemas.py` (`FileRingkas`, `PreflightResponse`) dan `backend/main.py` dengan endpoint `POST /api/audit/preflight`. Membuat `tests/test_main.py` untuk sampel lengkap, ekstensi salah, file kosong, kolom wajib hilang, tanpa entitas dikenali, serta ketersediaan `/docs` dan `/openapi.json`.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `94 passed, 1 warning in 4.66s`. Warning bawaan: `StarletteDeprecationWarning` tentang `httpx2`; tidak ada kegagalan.
+- Keputusan penting: Pre-flight memakai folder sementara dengan nama unggahan UUID, mengembalikan `is_ready: false` untuk kolom wajib hilang/entitas tak dikenali, dan menyisihkan kode 422 untuk endpoint `/process`.
+- Berikutnya: M5 Langkah 3b — endpoint `/api/audit/process` dengan pipeline lengkap, penyimpanan sesi, dan SQLite.
+
+## 2026-11-30 — M5: Endpoint /api/audit/process
+- Dikerjakan: Menambah `Ringkasan` dan `HasilAuditResponse` di `backend/schemas.py`; menambah `POST /api/audit/process` di `backend/main.py` beserta helper penyimpanan unggahan, konversi baris karantina, grafik, filter, dan artefak sesi. Menambah dua tes di `tests/test_main.py` untuk integrasi sample data dan penolakan kolom wajib hilang.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `96 passed, 1 warning in 5.09s`. Warning bawaan Starlette/httpx tetap ada, bukan kegagalan.
+- Keputusan penting: `periode_target` diambil dari form atau periode billing terbaru; karantina dibatasi 500 baris di respons tetapi daftar lengkap tetap disimpan sebagai CSV sesi; artefak `kpi.json` dan `hasil.json` ditulis agar ekspor tidak bergantung memori proses; file diunggah disimpan dengan nama UUID dan riwayat SQLite memakai query berparameter.
+- Berikutnya: M5 Langkah 3c — endpoint `GET /api/audit/{session_id}/kpi?wilayah=&layanan=` dengan filter wilayah/layanan dan validasi UUID.
+
+## 2026-11-30 — M5: Endpoint GET /api/audit/{session_id}/kpi
+- Dikerjakan: Menambah `KpiFilterResponse` di `backend/schemas.py`; menambah endpoint `GET /api/audit/{session_id}/kpi` di `backend/main.py` dengan validasi UUID4, pencarian sesi di SQLite, pembacaan artefak CSV, filter `wilayah`/`layanan`, dan perhitungan ulang `hitung_kpi`. Menambah empat tes di `tests/test_main.py` untuk KPI tanpa filter, KPI berfilter, UUID salah, dan sesi tidak ditemukan.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `100 passed, 1 warning in 5.88s`. Warning bawaan Starlette/httpx tetap ada, bukan kegagalan.
+- Keputusan penting: KPI dihitung ulang dari CSV sesi agar tetap konsisten setelah restart; flag `_gagal_parse_biaya_langganan` dikonversi kembali dari teks CSV menjadi bool supaya estimasi VAL-05 tidak berubah; `session_id` tidak valid atau tidak ditemukan menghasilkan 404.
+- Berikutnya: M5 Langkah 3d — endpoint `GET /api/audit/{session_id}/export-invalid` untuk mengunduh `Data_Perlu_Revisi.xlsx`.
+
+## 2026-11-30 — M5: Endpoint GET /api/audit/{session_id}/export-invalid
+- Dikerjakan: Menambah endpoint `GET /api/audit/{session_id}/export-invalid` di `backend/main.py` dengan validasi UUID4, pembacaan karantina dan data mentah per entitas, pemanggilan `ekspor_data_perlu_revisi`, penyimpanan berkas di folder sesi, dan pengembalian lewat `FileResponse`. Menambah tiga tes di `tests/test_main.py`.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `103 passed, 1 warning in 6.64s`. Warning bawaan Starlette/httpx tetap ada, bukan kegagalan.
+- Keputusan penting: Berkas ekspor dibuat ulang dari CSV sesi setiap kali diminta agar tidak bergantung pada memori proses; data mentah dimuat opsional supaya sheet karantina memakai nilai asli; UUID salah dan sesi tidak ada menghasilkan 404.
+- Berikutnya: M5 Langkah 3e — endpoint `GET /api/audit/{session_id}/export-report?wilayah=&layanan=` untuk mengunduh laporan operasional terfilter.
+
+## 2026-11-30 — M5: Endpoint GET /api/audit/{session_id}/export-report
+- Dikerjakan: Menambah endpoint `GET /api/audit/{session_id}/export-report` di `backend/main.py` dengan validasi UUID4, pembacaan seluruh CSV valid/karantina, perhitungan ulang KPI terfilter, pemanggilan `ekspor_laporan_operasional`, dan pengembalian lewat `FileResponse`. Menambah empat tes di `tests/test_main.py`.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `107 passed, 1 warning in 10.58s`. Warning bawaan Starlette/httpx tetap ada, bukan kegagalan.
+- Keputusan penting: `filter_info` hanya berisi parameter yang benar-benar diisi agar laporan tanpa filter menampilkan "Tanpa filter"; KPI laporan diverifikasi sama dengan endpoint `/kpi` untuk parameter yang sama.
+- Berikutnya: M5 Langkah 3f — endpoint `GET /api/history` dengan batas 20 sesi terbaru.
+
+## 2026-11-30 — M5: Endpoint GET /api/history
+- Dikerjakan: Menambah `RiwayatItem` di `backend/schemas.py` dan endpoint `GET /api/history` di `backend/main.py` yang mengembalikan array maksimal 20 sesi terbaru dari SQLite. Menambah tiga tes di `tests/test_main.py` untuk riwayat kosong, urutan terbaru, dan batas 20.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `110 passed, 1 warning in 9.78s`. Warning bawaan Starlette/httpx tetap ada, bukan kegagalan.
+- Keputusan penting: Nama endpoint mengikuti PRD Bagian 7 (`/api/history`), bukan `/api/audit/riwayat`; response berupa array langsung sesuai PRD.
+- Berikutnya: M5 Langkah 3g — endpoint `POST /api/audit/sample` yang memproses empat berkas di `sample_data/` tanpa unggahan multipart.
+
+## 2026-11-30 — M5: Endpoint POST /api/audit/sample
+- Dikerjakan: Menambah endpoint `POST /api/audit/sample` di `backend/main.py`, helper penyalinan berkas sampel ke folder unggahan sesi, dan helper bersama `_simpan_hasil_audit` supaya `/sample` dan `/process` memakai alur penyimpanan yang sama. Menambah satu tes di `tests/test_main.py` terhadap `sample_data/_expected.json`.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `111 passed, 1 warning in 10.86s`. Warning bawaan Starlette/httpx tetap ada, bukan kegagalan.
+- Keputusan penting: `/sample` tidak meminta multipart dan periode diambil otomatis dari billing (`2026-10`); nama berkas asli tetap tercatat di riwayat, sedangkan berkas di `storage/uploads/` memakai nama UUID.
+- Berikutnya: M5 Langkah 3h — endpoint `GET /api/template/download` untuk mengunduh template Excel tiga sheet.
+
+## 2026-11-30 — M5: Endpoint GET /api/template/download
+- Dikerjakan: Menambah impor `ekspor_template` dan endpoint `GET /api/template/download` di `backend/main.py`; berkas ditulis ke `storage/exports/Template_Operasional_Nexa.xlsx` dan dikembalikan lewat `FileResponse`. Menambah tes di `tests/test_main.py` untuk unduhan, tiga sheet, serta contoh tanggal `DD/MM/YYYY`.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `112 passed, 1 warning in 9.60s`. Warning bawaan Starlette/httpx tetap ada, bukan kegagalan.
+- Keputusan penting: Template dibuat ulang setiap permintaan agar selalu segar dan tidak bergantung hasil M4 di `storage/exports/`.
+- Berikutnya: M5 Langkah 3i — endpoint `GET /` yang menyajikan halaman utama.
+
+## 2026-11-30 — M5: Endpoint GET /
+- Dikerjakan: Menambah endpoint `GET /` di `backend/main.py` yang mengembalikan `HTMLResponse` berbahasa Indonesia dengan tautan `/docs` dan daftar endpoint, tanpa CDN atau aset eksternal. Menambah tes halaman utama dan pendaftarannya di `/openapi.json`.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `113 passed, 1 warning in 13.15s`. Warning bawaan Starlette/httpx tetap ada, bukan kegagalan.
+- Keputusan penting: Halaman ini bersifat sementara sampai M6; tidak membuat file `frontend/` dan tidak mengubah kontrak API.
+- Berikutnya: M5 Langkah 4 dan 5 — uji kode error 400/404/422, daftar keamanan Bagian 8, dan alur penuh sample → KPI → ekspor → riwayat termasuk ekspor sesi lama setelah restart.
+
+## 2026-11-30 — M5: Verifikasi error, keamanan, dan alur penuh
+- Dikerjakan: Menambah tes integrasi `test_alur_penuh_dan_ekspor_sesi_lama` di `tests/test_main.py` untuk sample → KPI terfilter → ekspor → riwayat → ekspor ulang dengan klien baru. Memeriksa daftar keamanan AGENTS Bagian 8 terhadap `backend/main.py`, `backend/database.py`, `backend/core/exporter.py`, dan `.gitignore`.
+- Hasil tes: `.\.venv\Scripts\python.exe -m pytest -q` → `114 passed, 1 warning in 11.18s`. Warning bawaan Starlette/httpx tetap ada, bukan kegagalan.
+- Keputusan penting: Audit keamanan: ekstensi/25 MB/nama UUID teruji di `tests/test_database.py`; `session_id` divalidasi UUID4 sebelum membentuk path dan sesi tak valid menghasilkan 404; seluruh query SQLite berparameter; sanitasi rumus Excel teruji di `tests/test_exporter.py`; tidak ada panggilan jaringan keluar, telemetri, atau URL eksternal di `backend/`; server mengikuti perintah `uvicorn --host 127.0.0.1`; `.gitignore` menutup `storage/`, `.venv/`, dan `.env`.
+- Cek Paham M5 dijawab pemilik: file disalin aman, kolom dicek, baris bermasalah dipisahkan, KPI dihitung dari data bersih, dan hasil dicatat ke buku riwayat untuk diunduh ulang.
+- Keputusan penting: Jawaban pemilik sudah tepat; penegasan tambahan: unggahan memakai nama UUID, ringkasan masuk SQLite, artefak CSV/JSON disimpan di folder sesi, dan ekspor lama dibaca dari berkas tersebut.
+- Berikutnya: Tunggu pernyataan pemilik untuk lanjut ke M6. Belum ada kode M6 yang dikerjakan.
