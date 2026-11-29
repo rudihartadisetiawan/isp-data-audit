@@ -17,6 +17,15 @@ class CatatanError(NamedTuple):
     kode_aturan: str
     jumlah_baris: int
 
+
+class CatatanKotor(NamedTuple):
+    """Catatan satu variasi 'kotor tapi benar' yang diterapkan pada baris valid."""
+
+    entitas: str
+    kunci_baris: str
+    kolom: str
+    jenis_variasi: str
+
 WILAYAH_LIST = ["Semarang", "Demak", "Kudus", "Salatiga"]
 LAYANAN_BIAYA = {
     "Broadband": 350000,
@@ -577,8 +586,256 @@ def _cetak_ringkasan_prd_93(
     print(f"{'Total':<10} {total_masuk:>6} {total_karantina:>10} {total_valid:>6}  {kolom_tot}")
 
 
+def _kunci_baris_df(df: pd.DataFrame, entitas: str, idx: int) -> str:
+    """Mengembalikan kunci baris bersih untuk pencatatan catatan_kotor."""
+    if entitas == "billing":
+        return f"{df.at[idx, 'id_pelanggan']} ({df.at[idx, 'periode_tagihan']})"
+    kolom_kunci = "id_pelanggan" if entitas == "pelanggan" else "id_tiket"
+    return str(df.at[idx, kolom_kunci])
+
+
+def _kandidat_indeks_bersih(
+    df: pd.DataFrame,
+    entitas: str,
+    catatan_error: list[CatatanError],
+) -> list[int]:
+    """Mengembalikan indeks baris yang tidak terlibat skenario error mana pun."""
+    kunci_error = {c.kunci_baris for c in catatan_error if c.entitas == entitas}
+    kandidat: list[int] = []
+    for idx in df.index:
+        if _kunci_baris_df(df, entitas, int(idx)) not in kunci_error:
+            kandidat.append(int(idx))
+    return kandidat
+
+
+def kotori_id_teks(
+    df: pd.DataFrame,
+    kolom: str,
+    indeks_target: list[int],
+    kunci_bersih: dict[int, str],
+    catatan_kotor: list[CatatanKotor],
+    entitas: str,
+    rng: random.Random,
+) -> pd.DataFrame:
+    """Mengotori kolom ID (spasi di tepi + huruf kecil) pada baris terpilih."""
+    hasil = df.copy()
+    hasil[kolom] = hasil[kolom].astype(object)
+    for idx in indeks_target:
+        asal = str(hasil.at[idx, kolom])
+        pola = rng.choice([" {v}", "{v} ", " {v} ", "  {v}"])
+        hasil.at[idx, kolom] = pola.format(v=asal.lower())
+        catatan_kotor.append(CatatanKotor(entitas, kunci_bersih[idx], kolom, "spasi_dan_huruf_kecil"))
+    return hasil
+
+
+def kotori_wilayah(
+    df: pd.DataFrame,
+    indeks_target: list[int],
+    kunci_bersih: dict[int, str],
+    catatan_kotor: list[CatatanKotor],
+    rng: random.Random,
+) -> pd.DataFrame:
+    """Mengotori kolom wilayah (huruf kecil/kapital semua + spasi)."""
+    hasil = df.copy()
+    hasil["wilayah"] = hasil["wilayah"].astype(object)
+    for idx in indeks_target:
+        asal = str(hasil.at[idx, "wilayah"])
+        gaya = rng.choice([asal.lower(), asal.upper(), f" {asal.lower()}", f"{asal.upper()} "])
+        hasil.at[idx, "wilayah"] = gaya
+        catatan_kotor.append(CatatanKotor("pelanggan", kunci_bersih[idx], "wilayah", "kapital_dan_spasi"))
+    return hasil
+
+
+def kotori_nominal(
+    df: pd.DataFrame,
+    kolom: str,
+    indeks_target: list[int],
+    kunci_bersih: dict[int, str],
+    catatan_kotor: list[CatatanKotor],
+    entitas: str,
+    rng: random.Random,
+) -> pd.DataFrame:
+    """Mengubah angka nominal/biaya menjadi teks 'Rp 350.000' atau '350.000'."""
+    hasil = df.copy()
+    hasil[kolom] = hasil[kolom].astype(object)
+    for idx in indeks_target:
+        nilai = int(hasil.at[idx, kolom])
+        ribuan = f"{nilai:,}".replace(",", ".")
+        teks = f"Rp {ribuan}" if rng.random() < 0.6 else ribuan
+        hasil.at[idx, kolom] = teks
+        catatan_kotor.append(CatatanKotor(entitas, kunci_bersih[idx], kolom, "format_rupiah_teks"))
+    return hasil
+
+
+def kotori_tanggal(
+    df: pd.DataFrame,
+    kolom: str,
+    indeks_target: list[int],
+    kunci_bersih: dict[int, str],
+    catatan_kotor: list[CatatanKotor],
+    entitas: str,
+    dengan_jam: bool,
+    rng: random.Random,
+) -> pd.DataFrame:
+    """Mengubah sebagian tanggal/waktu ke teks DD/MM/YYYY (HH:MM) dengan minimal satu hari <= 12."""
+    hasil = df.copy()
+    hasil[kolom] = hasil[kolom].astype(object)
+    ada_ambiguous = False
+    for pos, idx in enumerate(indeks_target):
+        nilai = hasil.at[idx, kolom]
+        if pd.isna(nilai):
+            continue
+        if isinstance(nilai, str):
+            dt = datetime.strptime(nilai, "%d/%m/%Y")
+        else:
+            dt = pd.Timestamp(nilai).to_pydatetime()
+        if pos == 0 and not ada_ambiguous:
+            dt = dt.replace(day=3, month=4, year=2026)
+            ada_ambiguous = True
+        fmt = "%d/%m/%Y %H:%M" if dengan_jam else "%d/%m/%Y"
+        hasil.at[idx, kolom] = dt.strftime(fmt)
+        catatan_kotor.append(CatatanKotor(entitas, kunci_bersih[idx], kolom, "tanggal_teks_ddmmyyyy"))
+    return hasil
+
+
+def kotori_status_atau_kategori(
+    df: pd.DataFrame,
+    kolom: str,
+    kamus_sinonim: dict[str, list[str]],
+    indeks_target: list[int],
+    kunci_bersih: dict[int, str],
+    catatan_kotor: list[CatatanKotor],
+    entitas: str,
+    rng: random.Random,
+) -> pd.DataFrame:
+    """Mengganti nilai baku status/kategori dengan sinonim kotor yang valid di kamus PRD 5.4."""
+    hasil = df.copy()
+    hasil[kolom] = hasil[kolom].astype(object)
+    for idx in indeks_target:
+        asal = str(hasil.at[idx, kolom])
+        pilihan = kamus_sinonim.get(asal)
+        if not pilihan:
+            continue
+        hasil.at[idx, kolom] = rng.choice(pilihan)
+        catatan_kotor.append(CatatanKotor(entitas, kunci_bersih[idx], kolom, "sinonim_kamus"))
+    return hasil
+
+
+def kotori_periode_tagihan(
+    df: pd.DataFrame,
+    indeks_target: list[int],
+    kunci_bersih: dict[int, str],
+    catatan_kotor: list[CatatanKotor],
+    rng: random.Random,
+) -> pd.DataFrame:
+    """Memvariasikan format periode_tagihan menjadi MM/YYYY, YYYY-MM, atau MM-YYYY."""
+    hasil = df.copy()
+    hasil["periode_tagihan"] = hasil["periode_tagihan"].astype(object)
+    for idx in indeks_target:
+        asal = str(hasil.at[idx, "periode_tagihan"])
+        bulan, tahun = asal.split("/")
+        hasil.at[idx, "periode_tagihan"] = rng.choice([f"{tahun}-{bulan}", f"{bulan}-{tahun}", asal])
+        catatan_kotor.append(CatatanKotor("billing", kunci_bersih[idx], "periode_tagihan", "variasi_periode"))
+    return hasil
+
+
+def _terapkan_kotor_pelanggan(
+    df: pd.DataFrame,
+    entitas_file: str,
+    jumlah_target: int,
+    catatan_error: list[CatatanError],
+    catatan_kotor: list[CatatanKotor],
+    rng: random.Random,
+) -> tuple[pd.DataFrame, list[int]]:
+    """Menerapkan variasi kotor tapi benar pada DataFrame pelanggan (area atau tambahan)."""
+    kandidat = _kandidat_indeks_bersih(df, "pelanggan", catatan_error)
+    terpilih = rng.sample(kandidat, min(jumlah_target, len(kandidat)))
+    kunci_bersih = {idx: _kunci_baris_df(df, "pelanggan", idx) for idx in terpilih}
+
+    hasil = df.copy()
+    sinonim_status = {"Aktif": ["aktif", "AKTIF", "active"], "Nonaktif": ["nonaktif", "tidak aktif"]}
+    n = len(terpilih)
+    hasil = kotori_wilayah(hasil, terpilih[: max(1, n // 2)], kunci_bersih, catatan_kotor, rng)
+    hasil = kotori_nominal(hasil, "biaya_langganan", terpilih[n // 4 : (3 * n) // 4], kunci_bersih, catatan_kotor, "pelanggan", rng)
+    hasil = kotori_tanggal(hasil, "tanggal_aktivasi", terpilih[n // 3 :], kunci_bersih, catatan_kotor, "pelanggan", False, rng)
+    hasil = kotori_status_atau_kategori(hasil, "status_pelanggan", sinonim_status, terpilih[: n // 2], kunci_bersih, catatan_kotor, "pelanggan", rng)
+    hasil = kotori_id_teks(hasil, "id_pelanggan", terpilih[n // 5 :], kunci_bersih, catatan_kotor, "pelanggan", rng)
+    return hasil, terpilih
+
+
+def _terapkan_kotor_gangguan(
+    df: pd.DataFrame,
+    jumlah_target: int,
+    catatan_error: list[CatatanError],
+    catatan_kotor: list[CatatanKotor],
+    rng: random.Random,
+) -> tuple[pd.DataFrame, list[int]]:
+    """Menerapkan variasi kotor tapi benar pada Log Gangguan (minimal 30 baris)."""
+    kandidat = _kandidat_indeks_bersih(df, "gangguan", catatan_error)
+    terpilih = rng.sample(kandidat, min(jumlah_target, len(kandidat)))
+    kunci_bersih = {idx: _kunci_baris_df(df, "gangguan", idx) for idx in terpilih}
+
+    sinonim_status = {"Closed": ["Selesai", "closed", "done"], "In Progress": ["proses"], "Open": ["baru"]}
+    sinonim_kat = {"FO Cut": ["putus fo", "kabel fo"], "Perangkat ONT": ["ont", "modem"], "Konfigurasi Router/IP": ["router"]}
+
+    hasil = df.copy()
+    n = len(terpilih)
+    hasil = kotori_tanggal(hasil, "waktu_lapor", terpilih[: n // 2], kunci_bersih, catatan_kotor, "gangguan", True, rng)
+    hasil = kotori_tanggal(hasil, "waktu_selesai", terpilih[n // 4 : (3 * n) // 4], kunci_bersih, catatan_kotor, "gangguan", True, rng)
+    hasil = kotori_status_atau_kategori(hasil, "status_tiket", sinonim_status, terpilih[n // 3 :], kunci_bersih, catatan_kotor, "gangguan", rng)
+    hasil = kotori_status_atau_kategori(hasil, "kategori_penyebab", sinonim_kat, terpilih[: (2 * n) // 3], kunci_bersih, catatan_kotor, "gangguan", rng)
+    hasil = kotori_id_teks(hasil, "id_tiket", terpilih[: n // 2], kunci_bersih, catatan_kotor, "gangguan", rng)
+    hasil = kotori_id_teks(hasil, "id_pelanggan", terpilih[n // 2 :], kunci_bersih, catatan_kotor, "gangguan", rng)
+    return hasil, terpilih
+
+
+def _terapkan_kotor_billing(
+    df: pd.DataFrame,
+    jumlah_target: int,
+    catatan_error: list[CatatanError],
+    catatan_kotor: list[CatatanKotor],
+    rng: random.Random,
+) -> tuple[pd.DataFrame, list[int]]:
+    """Menerapkan variasi kotor tapi benar pada Rekap Billing (minimal 30 baris)."""
+    kandidat = _kandidat_indeks_bersih(df, "billing", catatan_error)
+    terpilih = rng.sample(kandidat, min(jumlah_target, len(kandidat)))
+    kunci_bersih = {idx: _kunci_baris_df(df, "billing", idx) for idx in terpilih}
+
+    hasil = df.copy()
+    n = len(terpilih)
+    hasil = kotori_nominal(hasil, "nominal_tagihan", terpilih[: (2 * n) // 3], kunci_bersih, catatan_kotor, "billing", rng)
+    hasil = kotori_periode_tagihan(hasil, terpilih[n // 3 :], kunci_bersih, catatan_kotor, rng)
+    hasil = kotori_id_teks(hasil, "id_pelanggan", terpilih[: n // 2], kunci_bersih, catatan_kotor, "billing", rng)
+    return hasil, terpilih
+
+
+def _cetak_contoh_kotor(nama_file: str, df_sebelum: pd.DataFrame, df_sesudah: pd.DataFrame, indeks: list[int]) -> None:
+    """Mencetak jumlah baris dikotori serta 3 contoh sebelum/sesudah per file."""
+    print(f"\n=== Kotor Tapi Benar: {nama_file} ({len(indeks)} baris dikotori) ===")
+    for idx in indeks[:3]:
+        print(f"  [Baris idx={idx}]")
+        print(f"    Sebelum: {df_sebelum.loc[idx].to_dict()}")
+        print(f"    Sesudah: {df_sesudah.loc[idx].to_dict()}")
+
+
+def _verifikasi_data_kotor(
+    catatan_error: list[CatatanError],
+    catatan_kotor: list[CatatanKotor],
+    indeks_per_file: dict[str, list[int]],
+) -> None:
+    """Memastikan baris kotor tidak beririsan dengan baris error dan jumlah minimal terpenuhi."""
+    kunci_error = {(c.entitas, c.kunci_baris) for c in catatan_error}
+    for item in catatan_kotor:
+        assert (item.entitas, item.kunci_baris) not in kunci_error, f"Irisan error & kotor: {item}"
+
+    assert len(indeks_per_file["pelanggan_area"]) >= 30
+    assert len(indeks_per_file["pelanggan_tambahan"]) == 17  # seluruh baris non-error dari 20 baris
+    assert len(indeks_per_file["log_gangguan"]) >= 30
+    assert len(indeks_per_file["rekap_billing"]) >= 30
+
+
 def main() -> None:
-    """Menjalankan generator sampai tahap 4c (Master + Billing + Gangguan) di memori."""
+    """Menjalankan generator sampai tahap 5 (termasuk baris kotor tapi benar) di memori."""
     rng = random.Random(42)
 
     df_pelanggan = buat_pelanggan_bersih(rng)
@@ -607,14 +864,35 @@ def main() -> None:
     df_gangguan = tanam_error_gangguan_val04_status(df_gangguan, catatan_error)
     df_gangguan = tanam_error_gangguan_multi(df_gangguan, catatan_error)
 
-    _verifikasi_semua_error(df_area, df_tambahan, df_gangguan, df_billing, catatan_error)
+    catatan_kotor: list[CatatanKotor] = []
+    df_area_kotor, idx_area = _terapkan_kotor_pelanggan(df_area, "pelanggan_area", 45, catatan_error, catatan_kotor, rng)
+    df_tambahan_kotor, idx_tambahan = _terapkan_kotor_pelanggan(df_tambahan, "pelanggan_tambahan", 30, catatan_error, catatan_kotor, rng)
+    df_gangguan_kotor, idx_gangguan = _terapkan_kotor_gangguan(df_gangguan, 60, catatan_error, catatan_kotor, rng)
+    df_billing_kotor, idx_billing = _terapkan_kotor_billing(df_billing, 60, catatan_error, catatan_kotor, rng)
 
-    print("\n=== Pemeriksaan Baris Contoh Log Gangguan ===")
-    contoh_ids = ["TKT-2026-0121", "TKT-2026-0131", "TKT-2026-0141", "TKT-2026-0151", "TKT-2026-0171"]
-    print(df_gangguan[df_gangguan["id_tiket"].isin(contoh_ids)].to_string(index=False))
+    _verifikasi_semua_error(df_area_kotor, df_tambahan_kotor, df_gangguan_kotor, df_billing_kotor, catatan_error)
+    _verifikasi_data_kotor(
+        catatan_error,
+        catatan_kotor,
+        {
+            "pelanggan_area": idx_area,
+            "pelanggan_tambahan": idx_tambahan,
+            "log_gangguan": idx_gangguan,
+            "rekap_billing": idx_billing,
+        },
+    )
+
+    _cetak_contoh_kotor("pelanggan_area.xlsx", df_area, df_area_kotor, idx_area)
+    _cetak_contoh_kotor("pelanggan_tambahan.xlsx", df_tambahan, df_tambahan_kotor, idx_tambahan)
+    _cetak_contoh_kotor("log_gangguan_noc.csv", df_gangguan, df_gangguan_kotor, idx_gangguan)
+    _cetak_contoh_kotor("rekap_billing.xlsx", df_billing, df_billing_kotor, idx_billing)
 
     _cetak_ringkasan_prd_93(
-        {"pelanggan": len(df_area) + len(df_tambahan), "gangguan": len(df_gangguan), "billing": len(df_billing)},
+        {
+            "pelanggan": len(df_area_kotor) + len(df_tambahan_kotor),
+            "gangguan": len(df_gangguan_kotor),
+            "billing": len(df_billing_kotor),
+        },
         catatan_error,
     )
 
